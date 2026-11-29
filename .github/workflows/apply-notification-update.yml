@@ -1,0 +1,24 @@
+name: apply-notification-update
+on:
+  push:
+    branches: [deploy/notifications]
+    paths: ['.github/workflows/apply-notification-update.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          python3 deploy/apply.py
+          cp index.html admin.html /tmp/
+          git checkout -f -B deploy/result origin/main
+          cp /tmp/index.html /tmp/admin.html .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html admin.html
+          git commit -m "Apply notification update to index.html and admin.html" -m $'Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01MV8uee5WPYKqueD1iuV5DT'
+          git push -f origin deploy/result
