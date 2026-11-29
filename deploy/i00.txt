@@ -1,0 +1,50 @@
+§2856,2856§
+    <meta name="apple-mobile-web-app-title" content="SKIN MASH">§299491,299995§return window.smNotif ? smNotif.slot("sheet") : ""§459617,459685§smNotif.tap(§476650,476650§  function isAndroid() { return /Android/i.test(navigator.userAgent); }
+§476797,476797§
+  function inApp() { var u = navigator.userAgent; return /FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|Line\/|TikTok|BytedanceWebview|musical_ly|Snapchat/i.test(u) || (isAndroid() && /; wv\)/.test(u)); }
+  function say(m) { try { showToast(m); } catch (e) {} }
+  function devId() { try { return typeof deviceId === "function" ? deviceId() : (LS.getItem("sm-device") || ""); } catch (e) { return ""; } }
+  function chatKey() { try { var k = JSON.parse(LS.getItem("sm-chat-key") || '""'); return typeof k === "string" ? k : ""; } catch (e) { return ""; } }
+  var busy = false;
+  /* السيرفر بيحدد رسايل مين تروح للجهاز ده من: رقم الجهاز، إيميل الحساب، ومفتاح الشات */§476858,477055§dv = devId(), k = chatKey(), acct = ""; try { acct = (getProfile() || {}).email || ""; } catch (e) {}
+    var sig = [dv, k.slice(-8), phones().join(","), acct, en() ? "en" : "ar", j.endpoint.slice(-24), new Date().toISOString().slice(0, 10)].join("|");
+    if (!force && LS.getItem("sm-push-sig") === sig) return Promise.resolve(true);
+    var body =§477174,477184§, p_device: dv || null, p_key: k || null };
+    var anon = function () { return smRpc("save_push_sub", body); };
+    var req = window.smRpcS ? window.smRpcS("save_push_sub", body).then(function (r) { return r.status === 401 ? anon() : r; }).catch(anon) : anon();
+    return req§477246,477246§ return r.ok;§477284,477290§var work =§477593,477773§    return Promise.race([work, new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, 15000); })]);
+  }
+  function connect(force) {
+    return subscribe().then(function (s) { return savePush(s, force); }).then(function (ok) { window.__pushOn = ok; window.__pushFail = !ok; refresh(); return ok; })
+      .catch(function () { window.__pushOn = false; window.__pushFail = true; refresh(); return false; });
+  }
+
+  /* ---- حالة الإشعارات على الجهاز ده ---- */
+  function state() {
+    if (!pushOK()) return inApp() ? "inapp" : (isIOS() && !standalone()) ? "ios" : "unsupported";
+    var p = Notification.permission;
+    if (p === "granted") return window.__pushFail ? "retry" : "on";
+    if (inApp()) return "inapp";
+    return p === "denied" ? "blocked" : "ask";
+  }
+  var TXT = {
+    ask: [["الإشعارات مقفولة", "فعّلها عشان يوصلك حالة طلبك وردودنا حتى والموقع مقفول.", "فعّل"], ["Notifications are off", "Turn them on to get order updates and our replies even when the site is closed.", "Turn on"]],
+    blocked: [["الإشعارات محظورة", "متقفلة من إعدادات المتصفح. دوس وهنقولك تفتحها إزاي.", "إزاي؟"], ["Notifications are blocked", "They are blocked in your browser settings. Tap to see how to allow them.", "How?"]],
+    ios: [["الإشعارات على الآيفون", "محتاجة خطوة صغيرة الأول. دوس وهنشرحلك.", "إزاي؟"], ["Notifications on iPhone", "One small step is needed first. Tap to see how.", "How?"]],
+    inapp: [["الإشعارات مش هتشتغل من هنا", "افتح الموقع في المتصفح نفسه. دوس وهنقولك إزاي.", "إزاي؟"], ["Notifications won't work here", "Open the site in your real browser. Tap to see how.", "How?"]],
+    unsupported: [["المتصفح ده مش بيدعم الإشعارات", "دوس وهنقولك تعمل إيه.", "إزاي؟"], ["This browser has no notifications", "Tap to see what to do.", "How?"]],
+    retry: [["الإشعارات لسه مش متوصلة", "دوس عشان نحاول تاني.", "حاول تاني"], ["Notifications aren't connected yet", "Tap to try again.", "Retry"]]
+  };
+  var BELL = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 003.4 0"/></svg>';
+  function hidden(kind) { try { return kind === "top" || kind === "chat" ? sessionStorage.getItem("sm-nn-x-" + kind) === "1" : false; } catch (e) { return false; } }
+  function card(kind) {
+    var st = state(); if (st === "on" || hidden(kind)) return "";
+    var e = en(), x = TXT[st][e ? 1 : 0], close = kind === "top" || kind === "chat";
+    return '<div class="sm-nn' + (kind === "chat" ? " sm-nn-float" : "") + '" dir="' + (e ? "ltr" : "rtl") + '">' +
+      '<button type="button" class="bell" aria-label="' + x[2] + '" onclick="smNotif.tap()">' + BELL + '</button>' +
+      '<span class="tx" onclick="smNotif.tap()"><b>' + x[0] + '</b><br>' + x[1] + '</span>' +
+      '<button type="button" class="go" onclick="smNotif.tap()">' + x[2] + '</button>' +
+      (close ? '<button type="button" class="xx" aria-label="' + (e ? "Close" : "إغلاق") + '" onclick="smNotif.hide(\'' + kind + '\')">×</button>' : "") + '</div>';
+  }
+  function slot(kind) { return '<div data-smn="' + kind + '" data-k="' + state() + (en() ? "en" : "ar") + '" data-i18n-skip>' + card(kind) + '</div>'; }
+  function refresh() {

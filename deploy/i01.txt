@@ -1,0 +1,34 @@
+    document.querySelectorAll("[data-smn]").forEach(function (el) {
+      var kind = el.getAttribute("data-smn"), key = state() + (en() ? "en" : "ar") + (hidden(kind) ? "x" : "");
+      if (el.getAttribute("data-k") !== key) { el.setAttribute("data-k", key); el.innerHTML = card(kind); }
+    });
+  }
+
+  /* ---- شباك الشرح (بيظهر قبل أي خطوة) ---- */
+  function guide(st) {
+    var e = en(), u = navigator.userAgent, site = location.host;
+    if (st === "ask") return { t: e ? "Turn on notifications" : "تفعيل الإشعارات", s: e ? ["Tap <b>Turn on now</b> below.", "Your browser will ask you. Tap <b>Allow</b>."] : ["دوس على <b>فعّل دلوقتي</b> تحت.", "المتصفح هيسألك، دوس <b>سماح (Allow)</b>."], go: e ? "Turn on now" : "فعّل دلوقتي", act: "ask", mock: true };
+    if (st === "blocked") {
+      var s;
+      if (isIOS()) s = e ? ["Open iPhone <b>Settings</b> → <b>Notifications</b>.", "Choose <b>SKIN MASH</b>.", "Turn on <b>Allow Notifications</b>, then come back."] : ["افتح <b>إعدادات</b> الآيفون ← <b>الإشعارات</b>.", "اختار <b>SKIN MASH</b>.", "شغّل <b>السماح بالإشعارات</b> وارجع هنا."];
+      else if (/SamsungBrowser/.test(u)) s = e ? ["Tap <b>☰</b> → <b>Settings</b>.", "Find <b>Notifications</b> / site permissions.", "Allow <b>" + site + "</b>, then come back."] : ["دوس <b>☰</b> ← <b>الإعدادات</b>.", "ادخل <b>الإشعارات</b> أو أذونات المواقع.", "اسمح لموقع <b>" + site + "</b> وارجع هنا."];
+      else if (isAndroid()) s = e ? ["Tap the icon <b>next to the address</b> at the top (🔒 or ⚙).", "Tap <b>Permissions</b> → <b>Notifications</b> → <b>Allow</b>.", "Not there? <b>⋮</b> → Settings → Site settings → Notifications → <b>" + site + "</b> → Allow."] : ["دوس على العلامة اللي <b>جنب عنوان الموقع</b> فوق (🔒 أو ⚙).", "دوس <b>الأذونات</b> ← <b>الإشعارات</b> ← <b>سماح</b>.", "مش لاقيها؟ <b>⋮</b> ← الإعدادات ← إعدادات المواقع ← الإشعارات ← <b>" + site + "</b> ← سماح."];
+      else s = e ? ["Click the icon next to the address.", "Set <b>Notifications</b> to <b>Allow</b>.", "Reload the page."] : ["دوس على العلامة جنب عنوان الموقع.", "خلّي <b>الإشعارات</b> على <b>سماح</b>.", "حدّث الصفحة."];
+      return { t: e ? "Allow notifications" : "افتح الإشعارات", n: e ? "A website can't open the settings for you, so follow these steps:" : "المتصفح مش بيسمح للموقع يفتح الإعدادات بنفسه، فاعمل الخطوات دي:", s: s, go: e ? "Done, check now" : "عملتها، اتأكد", act: "check", reload: true };
+    }
+    if (st === "ios") return { t: e ? "Notifications on iPhone" : "الإشعارات على الآيفون", n: e ? "Needs iOS 16.4 or newer." : "محتاجة iOS 16.4 أو أحدث.", s: e ? ["Open the site in <b>Safari</b>.", "Tap the <b>Share</b> button (square with an arrow).", "Choose <b>Add to Home Screen</b>.", "Open SKIN MASH from the new icon and tap <b>Turn on</b>."] : ["افتح الموقع من <b>Safari</b>.", "دوس زرار <b>المشاركة</b> (المربع اللي طالع منه سهم).", "اختار <b>إضافة إلى الشاشة الرئيسية</b>.", "افتح SKIN MASH من الأيقونة الجديدة ودوس <b>فعّل</b>."] };
+    var s2 = isAndroid() ? (e ? ["Tap <b>Open in Chrome</b> below.", "Then tap <b>Turn on</b> there."] : ["دوس <b>افتح في Chrome</b> تحت.", "وهناك دوس <b>فعّل</b>."]) : isIOS() ? (e ? ["Tap <b>⋯</b> and choose <b>Open in Safari</b>.", "Then add the site to your Home Screen."] : ["دوس <b>⋯</b> واختار <b>فتح في Safari</b>.", "وبعدين ضيف الموقع للشاشة الرئيسية."]) : (e ? ["Open the site in Chrome, Edge or Firefox."] : ["افتح الموقع من Chrome أو Edge أو Firefox."]);
+    return { t: e ? "Open in your browser" : "افتح الموقع في المتصفح", s: s2, go: isAndroid() ? (e ? "Open in Chrome" : "افتح في Chrome") : null, act: "chrome" };
+  }
+  var dlg = null, dlgDone = null;
+  function closeDlg() { if (dlg) { dlg.remove(); dlg = null; } var f = dlgDone; dlgDone = null; if (f) f(); }
+  function openDlg(opts) {
+    opts = opts || {}; var e = en(), st = state(); if (st === "on") { if (opts.done) opts.done(); return; }
+    if (st === "retry") st = "ask";
+    closeDlg(); dlgDone = opts.done || null;
+    var g = guide(st), gate = !!opts.gate;
+    dlg = document.createElement("div"); dlg.className = "smn-ov"; dlg.setAttribute("data-i18n-skip", ""); if (gate) dlg.setAttribute("data-gate", "1"); dlg.setAttribute("data-sm-escape", "cancel"); dlg.dir = e ? "ltr" : "rtl";
+    dlg.innerHTML = '<div class="smn-box" role="dialog" aria-modal="true" aria-label="' + g.t + '"><div class="smn-ic">' + BELL + '</div><div class="smn-t">' + g.t + '</div>' +
+      (gate ? '<div class="smn-n">' + (e ? "This is your first order. Notifications tell you when it is prepared, shipped and delivered." : "ده أول طلب ليك. الإشعارات هتعرّفك لما يتجهّز ويتشحن ويوصل.") + '</div>' : "") +
+      (g.n ? '<div class="smn-n">' + g.n + '</div>' : "") +
+      '<ol class="smn-s">' + g.s.map(function (x, i) { return '<li><i>' + (i + 1) + '</i><span>' + x + '</span></li>'; }).join("") + '</ol>' +
