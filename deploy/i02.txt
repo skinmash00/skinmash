@@ -1,0 +1,60 @@
+      (g.mock ? '<div class="smn-mock" aria-hidden="true"><div>' + (e ? site0() + " wants to send notifications" : site0() + " عايز يبعتلك إشعارات") + '</div><div class="r"><span>' + (e ? "Block" : "حظر") + '</span><span class="ok">' + (e ? "Allow" : "سماح") + ' 👈</span></div></div>' : "") +
+      (g.go ? '<button type="button" class="smn-go">' + g.go + '</button>' : "") +
+      (g.reload ? '<button type="button" class="smn-re">' + (e ? "Reload the page" : "تحديث الصفحة") + '</button>' : "") +
+      '<button type="button" class="smn-no" id="smng-no">' + (gate ? (e ? "Continue my order" : "كمّل الطلب") : (e ? "Not now" : "مش دلوقتي")) + '</button></div>';
+    document.body.appendChild(dlg);
+    dlg.querySelector("#smng-no").onclick = closeDlg;
+    var re = dlg.querySelector(".smn-re"); if (re) re.onclick = function () { location.reload(); };
+    var go = dlg.querySelector(".smn-go");
+    if (go) go.onclick = function () {
+      if (g.act === "chrome") { location.href = "intent://" + location.host + location.pathname + "#Intent;scheme=https;package=com.android.chrome;end"; return; }
+      if (g.act === "check" && Notification.permission === "denied") { say(en() ? "Still blocked. If you changed it, reload the page." : "لسه محظورة. لو غيّرتها دوس «تحديث الصفحة»."); return; }
+      ask(go);
+    };
+  }
+  function site0() { return location.host; }
+  /* لازم يتنادى من ضغطة المستخدم مباشرة */
+  function ask(btn) {
+    if (busy || !pushOK()) return; busy = true; if (btn) btn.disabled = true;
+    var finish = function () { busy = false; if (btn) btn.disabled = false; };
+    var after = function (perm) {
+      if (perm === "granted") {
+        return connect(true).then(function (ok) { finish(); closeDlg(); say(ok ? (en() ? "Notifications are on 🔔" : "تم تفعيل الإشعارات 🔔") : (en() ? "Couldn't connect notifications, try again" : "معرفناش نوصّل الإشعارات، جرّب تاني")); });
+      }
+      finish(); refresh();
+      if (perm === "denied") { var d = dlgDone; dlgDone = null; openDlg({ done: d }); }
+      else say(en() ? "Tap Allow when the browser asks" : "لما المتصفح يسألك دوس «سماح»");
+    };
+    var pr;
+    try { pr = Notification.permission === "default" ? new Promise(function (ok) { var r = Notification.requestPermission(ok); if (r && r.then) r.then(ok); }) : Promise.resolve(Notification.permission); }
+    catch (x) { finish(); return; }
+    pr.then(after).catch(finish);
+  }
+  window.smNotif = {
+    state: state, slot: slot, refresh: refresh, open: openDlg,
+    tap: function () { var st = state(); if (st === "retry") { ask(); return; } openDlg(); },
+    hide: function (kind) { try { sessionStorage.setItem("sm-nn-x-" + kind, "1"); } catch (e) {} refresh(); }
+  };
+  /* أول طلب: نعرض خطوة الإشعارات قبل التأكيد. الرفض أو الإغلاق مايلغيش الطلب§477944,478046§if (!first || state() === "on"§478081,482063§openDlg({ gate: true, done: function () { resolve(true); } });§482112,482622§ window.smNotif.tap(); };
+  window.smNnEnable = function () { window.smNotif.tap(); };
+  window.smFillNotifNote = function (id) { var el = document.getElementById(id); if (el) el.innerHTML = slot("note"); };
+  window.smShowChatNotifNote = function () {
+    var root = document.querySelector("#sheet-modal .cc-glass"); if (!root || root.querySelector('[data-smn="chat"]') || !card("chat")) return;
+    root.insertAdjacentHTML("beforeend", slot("chat"));
+    setTimeout(function () { var n = root.querySelector('[data-smn="chat"]'); if (n) n.remove(); }, 20000§482658,482811§refresh();
+    if (!pushOK() || Notification.permission !== "granted") { window.__pushOn = false; return; }
+    connect(false);
+  }
+  function pushBanner() { return slot("sheet"); }
+  (function () {
+    var mount = function () { var h = document.getElementById("site-header"); if (h && !document.querySelector('[data-smn="top"]')) { h.insertAdjacentHTML("afterend", slot("top")); } };
+    mount();
+    try { navigator.permissions.query({ name: "notifications" }).then(function (p) { p.onchange = function () { if (Notification.permission === "granted") { closeDlg(); initPush(); } else { window.__pushOn = false; refresh(); } }§482838,484164§ } catch (x) {}
+    window.addEventListener("popstate", function () { if (dlg && !dlg.getAttribute("data-gate")) closeDlg(); });
+    setInterval(refresh, 2000);
+  })();§484268,484358§var ty = ev.data && ev.data.type; if (ty === "open-messages") openSheet("messages"); else if (ty === "open-chat") openSheet("chat"); }); if (navigator.serviceWorker && navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages(); } catch (x) {}
+  if (/[?&]c=1\b/.test(location.search)) setTimeout(function () { try { openSheet("chat"); history.replaceState(null, "", location.pathname + location.hash); } catch (x) {} }, 1500);§797825,799872§.sm-nn .bell{padding:0}
+.sm-nn .tx b{font-size:12.5px}
+.sm-nn .tx{cursor:pointer}
+[data-smn="top"]{position:relative;z-index:5}
+[data-smn="top"] .sm-nn{margin:8px auto 0;width:calc(100% - 24px);max-width:720px}
