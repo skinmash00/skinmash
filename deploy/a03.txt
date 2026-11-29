@@ -35,7 +35,7 @@
     setInterval(tick, 2000);
   })(§1112532,1112532§
 <script id="sm-push-open">
-/* فتح المحادثة لما تدوس على الإشعار + تحديث ملف الإشعارات تلقائيا */
+/* فتح المحادثة لما تدوس على الإشعار + تحديث ملف الإشعارات تلقائي */
 (()=>{let tm=0;const ok=x=>/^[0-9a-f-]{36}$/i.test(x||"");
 const go=id=>{clearInterval(tm);let n=0;tm=setInterval(()=>{if(++n>75){clearInterval(tm);return}try{if(!ME)return;if(!$("chx")){if(CH.ok)chOpen();return}if((CH.rooms||[]).some(r=>r.id===id)){clearInterval(tm);if(!CH.room||CH.room.id!==id||CH.mon)chRoom(id)}}catch(e){}},400)};
 if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.type==="open-chat"&&ok(d.room))go(d.room)});if(navigator.serviceWorker.startMessages)navigator.serviceWorker.startMessages();
