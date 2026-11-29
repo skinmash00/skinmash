@@ -1,0 +1,13 @@
+{
+  "name": "SKIN MASH Admin",
+  "short_name": "SM Admin",
+  "start_url": "admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#120E12",
+  "theme_color": "#120E12",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "favicon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

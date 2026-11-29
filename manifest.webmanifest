@@ -1,0 +1,13 @@
+{
+  "name": "SKIN MASH",
+  "short_name": "SKIN MASH",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#120E12",
+  "theme_color": "#120E12",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "favicon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
