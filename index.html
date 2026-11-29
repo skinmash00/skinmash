@@ -21,6 +21,7 @@ window.cairoNow=function(o){return new Date().toLocaleString("ar-EG",Object.assi
 <link rel="icon" type="image/png" sizes="512x512" href="favicon-512.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+    <meta name="apple-mobile-web-app-title" content="SKIN MASH">
 <meta name="color-scheme" content="light dark">
     <script>(function(){try{var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(e){}})();</script>
     <title>SKIN MASH | الجمال الطبيعي والعناية الفاخرة</title>
@@ -3905,8 +3906,7 @@ const waResetLink = (ph, nm, g) => {
         }
 
         function notifBox() {
-            if (!("Notification" in window) || Notification.permission !== "default") return "";
-            return `<div class="mb-3 p-3 rounded-2xl text-xs leading-relaxed flex items-center gap-3" style="background: var(--accent-soft); border: 1px solid var(--border-subtle);"><span class="flex-1">${t("فعّل الإشعارات لنبلغك فور تغيّر حالة طلبك وأنت داخل الموقع.")}</span><button type="button" class="btn-acc" style="width:auto;padding:7px 14px;font-size:12px;" onclick="smAskNotif()">${t("تفعيل")}</button></div>`;
+            return window.smNotif ? smNotif.slot("sheet") : "";
         }
         function dayHdr(list, ix) {
             const k = t => new Date(t).toDateString(), o = list[ix];
@@ -6162,7 +6162,7 @@ try { const gi = document.getElementById("global-search-input"); if (gi) gi.valu
   var _sts = window.sendToStore;
   if (_sts) window.sendToStore = function (pl) { return _sts.apply(this, arguments).then(function (r) { if (r && r.ok && pl && pl.type !== "order") setTimeout(function () { syncRequests().then(ui); }, 900); return r; }); };
   function ui(ch) { if (ch && typeof sheetKind !== "undefined" && (sheetKind === "orders" || (sheetKind === "profile" && !profileEdit))) { try { renderSheet(); } catch (e) {} } }
-  window.smAskNotif = function () { try { Notification.requestPermission().then(function () { renderSheet(); }); } catch (e) {} };
+  window.smAskNotif = function () { try { smNotif.tap(); } catch (e) {} };
   var _os = window.openSheet;
   window.openSheet = function (k) {
     var r = _os.apply(this, arguments);
@@ -6379,72 +6379,165 @@ fillGov();
   function u8(b) { var p = "=".repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, "+").replace(/_/g, "/")), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
   function pushOK() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
   function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function isAndroid() { return /Android/i.test(navigator.userAgent); }
   function standalone() { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function inApp() { var u = navigator.userAgent; return /FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|Line\/|TikTok|BytedanceWebview|musical_ly|Snapchat/i.test(u) || (isAndroid() && /; wv\)/.test(u)); }
+  function say(m) { try { showToast(m); } catch (e) {} }
+  function devId() { try { return typeof deviceId === "function" ? deviceId() : (LS.getItem("sm-device") || ""); } catch (e) { return ""; } }
+  function chatKey() { try { var k = JSON.parse(LS.getItem("sm-chat-key") || '""'); return typeof k === "string" ? k : ""; } catch (e) { return ""; } }
+  var busy = false;
+  /* السيرفر بيحدد رسايل مين تروح للجهاز ده من: رقم الجهاز، إيميل الحساب، ومفتاح الشات */
   function savePush(sub, force) {
-    var j = sub.toJSON(), sig = phones().join(",") + "|" + (en() ? "en" : "ar") + "|" + j.endpoint.slice(-24);
-    if (!force && LS.getItem("sm-push-sig") === sig) return Promise.resolve();
-    return smRpc("save_push_sub", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_phones: phones(), p_lang: en() ? "en" : "ar" })
-      .then(function (r) { if (r.ok) LS.setItem("sm-push-sig", sig); });
+    var j = sub.toJSON(), dv = devId(), k = chatKey(), acct = ""; try { acct = (getProfile() || {}).email || ""; } catch (e) {}
+    var sig = [dv, k.slice(-8), phones().join(","), acct, en() ? "en" : "ar", j.endpoint.slice(-24), new Date().toISOString().slice(0, 10)].join("|");
+    if (!force && LS.getItem("sm-push-sig") === sig) return Promise.resolve(true);
+    var body = { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_phones: phones(), p_lang: en() ? "en" : "ar", p_device: dv || null, p_key: k || null };
+    var anon = function () { return smRpc("save_push_sub", body); };
+    var req = window.smRpcS ? window.smRpcS("save_push_sub", body).then(function (r) { return r.status === 401 ? anon() : r; }).catch(anon) : anon();
+    return req.then(function (r) { if (r.ok) LS.setItem("sm-push-sig", sig); return r.ok; });
   }
   function subscribe() {
-    return navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+    var work = navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
       return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID) }); });
     });
+    return Promise.race([work, new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, 15000); })]);
   }
-  /* أول طلب: لازم العميل يمر على خطوة تفعيل الإشعارات قبل التأكيد. المتصفح ما بيسمحش نفرض الإذن نفسه، فالخطوة بتتقفل بس لما المتصفح يرد (سماح أو رفض) أو لو الإشعارات مش مدعومة. */
+  function connect(force) {
+    return subscribe().then(function (s) { return savePush(s, force); }).then(function (ok) { window.__pushOn = ok; window.__pushFail = !ok; refresh(); return ok; })
+      .catch(function () { window.__pushOn = false; window.__pushFail = true; refresh(); return false; });
+  }
+
+  /* ---- حالة الإشعارات على الجهاز ده ---- */
+  function state() {
+    if (!pushOK()) return inApp() ? "inapp" : (isIOS() && !standalone()) ? "ios" : "unsupported";
+    var p = Notification.permission;
+    if (p === "granted") return window.__pushFail ? "retry" : "on";
+    if (inApp()) return "inapp";
+    return p === "denied" ? "blocked" : "ask";
+  }
+  var TXT = {
+    ask: [["الإشعارات مقفولة", "فعّلها عشان يوصلك حالة طلبك وردودنا حتى والموقع مقفول.", "فعّل"], ["Notifications are off", "Turn them on to get order updates and our replies even when the site is closed.", "Turn on"]],
+    blocked: [["الإشعارات محظورة", "متقفلة من إعدادات المتصفح. دوس وهنقولك تفتحها إزاي.", "إزاي؟"], ["Notifications are blocked", "They are blocked in your browser settings. Tap to see how to allow them.", "How?"]],
+    ios: [["الإشعارات على الآيفون", "محتاجة خطوة صغيرة الأول. دوس وهنشرحلك.", "إزاي؟"], ["Notifications on iPhone", "One small step is needed first. Tap to see how.", "How?"]],
+    inapp: [["الإشعارات مش هتشتغل من هنا", "افتح الموقع في المتصفح نفسه. دوس وهنقولك إزاي.", "إزاي؟"], ["Notifications won't work here", "Open the site in your real browser. Tap to see how.", "How?"]],
+    unsupported: [["المتصفح ده مش بيدعم الإشعارات", "دوس وهنقولك تعمل إيه.", "إزاي؟"], ["This browser has no notifications", "Tap to see what to do.", "How?"]],
+    retry: [["الإشعارات لسه مش متوصلة", "دوس عشان نحاول تاني.", "حاول تاني"], ["Notifications aren't connected yet", "Tap to try again.", "Retry"]]
+  };
+  var BELL = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 003.4 0"/></svg>';
+  function hidden(kind) { try { return kind === "top" || kind === "chat" ? sessionStorage.getItem("sm-nn-x-" + kind) === "1" : false; } catch (e) { return false; } }
+  function card(kind) {
+    var st = state(); if (st === "on" || hidden(kind)) return "";
+    var e = en(), x = TXT[st][e ? 1 : 0], close = kind === "top" || kind === "chat";
+    return '<div class="sm-nn' + (kind === "chat" ? " sm-nn-float" : "") + '" dir="' + (e ? "ltr" : "rtl") + '">' +
+      '<button type="button" class="bell" aria-label="' + x[2] + '" onclick="smNotif.tap()">' + BELL + '</button>' +
+      '<span class="tx" onclick="smNotif.tap()"><b>' + x[0] + '</b><br>' + x[1] + '</span>' +
+      '<button type="button" class="go" onclick="smNotif.tap()">' + x[2] + '</button>' +
+      (close ? '<button type="button" class="xx" aria-label="' + (e ? "Close" : "إغلاق") + '" onclick="smNotif.hide(\'' + kind + '\')">×</button>' : "") + '</div>';
+  }
+  function slot(kind) { return '<div data-smn="' + kind + '" data-k="' + state() + (en() ? "en" : "ar") + '" data-i18n-skip>' + card(kind) + '</div>'; }
+  function refresh() {
+    document.querySelectorAll("[data-smn]").forEach(function (el) {
+      var kind = el.getAttribute("data-smn"), key = state() + (en() ? "en" : "ar") + (hidden(kind) ? "x" : "");
+      if (el.getAttribute("data-k") !== key) { el.setAttribute("data-k", key); el.innerHTML = card(kind); }
+    });
+  }
+
+  /* ---- شباك الشرح (بيظهر قبل أي خطوة) ---- */
+  function guide(st) {
+    var e = en(), u = navigator.userAgent, site = location.host;
+    if (st === "ask") return { t: e ? "Turn on notifications" : "تفعيل الإشعارات", s: e ? ["Tap <b>Turn on now</b> below.", "Your browser will ask you. Tap <b>Allow</b>."] : ["دوس على <b>فعّل دلوقتي</b> تحت.", "المتصفح هيسألك، دوس <b>سماح (Allow)</b>."], go: e ? "Turn on now" : "فعّل دلوقتي", act: "ask", mock: true };
+    if (st === "blocked") {
+      var s;
+      if (isIOS()) s = e ? ["Open iPhone <b>Settings</b> → <b>Notifications</b>.", "Choose <b>SKIN MASH</b>.", "Turn on <b>Allow Notifications</b>, then come back."] : ["افتح <b>إعدادات</b> الآيفون ← <b>الإشعارات</b>.", "اختار <b>SKIN MASH</b>.", "شغّل <b>السماح بالإشعارات</b> وارجع هنا."];
+      else if (/SamsungBrowser/.test(u)) s = e ? ["Tap <b>☰</b> → <b>Settings</b>.", "Find <b>Notifications</b> / site permissions.", "Allow <b>" + site + "</b>, then come back."] : ["دوس <b>☰</b> ← <b>الإعدادات</b>.", "ادخل <b>الإشعارات</b> أو أذونات المواقع.", "اسمح لموقع <b>" + site + "</b> وارجع هنا."];
+      else if (isAndroid()) s = e ? ["Tap the icon <b>next to the address</b> at the top (🔒 or ⚙).", "Tap <b>Permissions</b> → <b>Notifications</b> → <b>Allow</b>.", "Not there? <b>⋮</b> → Settings → Site settings → Notifications → <b>" + site + "</b> → Allow."] : ["دوس على العلامة اللي <b>جنب عنوان الموقع</b> فوق (🔒 أو ⚙).", "دوس <b>الأذونات</b> ← <b>الإشعارات</b> ← <b>سماح</b>.", "مش لاقيها؟ <b>⋮</b> ← الإعدادات ← إعدادات المواقع ← الإشعارات ← <b>" + site + "</b> ← سماح."];
+      else s = e ? ["Click the icon next to the address.", "Set <b>Notifications</b> to <b>Allow</b>.", "Reload the page."] : ["دوس على العلامة جنب عنوان الموقع.", "خلّي <b>الإشعارات</b> على <b>سماح</b>.", "حدّث الصفحة."];
+      return { t: e ? "Allow notifications" : "افتح الإشعارات", n: e ? "A website can't open the settings for you, so follow these steps:" : "المتصفح مش بيسمح للموقع يفتح الإعدادات بنفسه، فاعمل الخطوات دي:", s: s, go: e ? "Done, check now" : "عملتها، اتأكد", act: "check", reload: true };
+    }
+    if (st === "ios") return { t: e ? "Notifications on iPhone" : "الإشعارات على الآيفون", n: e ? "Needs iOS 16.4 or newer." : "محتاجة iOS 16.4 أو أحدث.", s: e ? ["Open the site in <b>Safari</b>.", "Tap the <b>Share</b> button (square with an arrow).", "Choose <b>Add to Home Screen</b>.", "Open SKIN MASH from the new icon and tap <b>Turn on</b>."] : ["افتح الموقع من <b>Safari</b>.", "دوس زرار <b>المشاركة</b> (المربع اللي طالع منه سهم).", "اختار <b>إضافة إلى الشاشة الرئيسية</b>.", "افتح SKIN MASH من الأيقونة الجديدة ودوس <b>فعّل</b>."] };
+    var s2 = isAndroid() ? (e ? ["Tap <b>Open in Chrome</b> below.", "Then tap <b>Turn on</b> there."] : ["دوس <b>افتح في Chrome</b> تحت.", "وهناك دوس <b>فعّل</b>."]) : isIOS() ? (e ? ["Tap <b>⋯</b> and choose <b>Open in Safari</b>.", "Then add the site to your Home Screen."] : ["دوس <b>⋯</b> واختار <b>فتح في Safari</b>.", "وبعدين ضيف الموقع للشاشة الرئيسية."]) : (e ? ["Open the site in Chrome, Edge or Firefox."] : ["افتح الموقع من Chrome أو Edge أو Firefox."]);
+    return { t: e ? "Open in your browser" : "افتح الموقع في المتصفح", s: s2, go: isAndroid() ? (e ? "Open in Chrome" : "افتح في Chrome") : null, act: "chrome" };
+  }
+  var dlg = null, dlgDone = null;
+  function closeDlg() { if (dlg) { dlg.remove(); dlg = null; } var f = dlgDone; dlgDone = null; if (f) f(); }
+  function openDlg(opts) {
+    opts = opts || {}; var e = en(), st = state(); if (st === "on") { if (opts.done) opts.done(); return; }
+    if (st === "retry") st = "ask";
+    closeDlg(); dlgDone = opts.done || null;
+    var g = guide(st), gate = !!opts.gate;
+    dlg = document.createElement("div"); dlg.className = "smn-ov"; dlg.setAttribute("data-i18n-skip", ""); if (gate) dlg.setAttribute("data-gate", "1"); dlg.setAttribute("data-sm-escape", "cancel"); dlg.dir = e ? "ltr" : "rtl";
+    dlg.innerHTML = '<div class="smn-box" role="dialog" aria-modal="true" aria-label="' + g.t + '"><div class="smn-ic">' + BELL + '</div><div class="smn-t">' + g.t + '</div>' +
+      (gate ? '<div class="smn-n">' + (e ? "This is your first order. Notifications tell you when it is prepared, shipped and delivered." : "ده أول طلب ليك. الإشعارات هتعرّفك لما يتجهّز ويتشحن ويوصل.") + '</div>' : "") +
+      (g.n ? '<div class="smn-n">' + g.n + '</div>' : "") +
+      '<ol class="smn-s">' + g.s.map(function (x, i) { return '<li><i>' + (i + 1) + '</i><span>' + x + '</span></li>'; }).join("") + '</ol>' +
+      (g.mock ? '<div class="smn-mock" aria-hidden="true"><div>' + (e ? site0() + " wants to send notifications" : site0() + " عايز يبعتلك إشعارات") + '</div><div class="r"><span>' + (e ? "Block" : "حظر") + '</span><span class="ok">' + (e ? "Allow" : "سماح") + ' 👈</span></div></div>' : "") +
+      (g.go ? '<button type="button" class="smn-go">' + g.go + '</button>' : "") +
+      (g.reload ? '<button type="button" class="smn-re">' + (e ? "Reload the page" : "تحديث الصفحة") + '</button>' : "") +
+      '<button type="button" class="smn-no" id="smng-no">' + (gate ? (e ? "Continue my order" : "كمّل الطلب") : (e ? "Not now" : "مش دلوقتي")) + '</button></div>';
+    document.body.appendChild(dlg);
+    dlg.querySelector("#smng-no").onclick = closeDlg;
+    var re = dlg.querySelector(".smn-re"); if (re) re.onclick = function () { location.reload(); };
+    var go = dlg.querySelector(".smn-go");
+    if (go) go.onclick = function () {
+      if (g.act === "chrome") { location.href = "intent://" + location.host + location.pathname + "#Intent;scheme=https;package=com.android.chrome;end"; return; }
+      if (g.act === "check" && Notification.permission === "denied") { say(en() ? "Still blocked. If you changed it, reload the page." : "لسه محظورة. لو غيّرتها دوس «تحديث الصفحة»."); return; }
+      ask(go);
+    };
+  }
+  function site0() { return location.host; }
+  /* لازم يتنادى من ضغطة المستخدم مباشرة */
+  function ask(btn) {
+    if (busy || !pushOK()) return; busy = true; if (btn) btn.disabled = true;
+    var finish = function () { busy = false; if (btn) btn.disabled = false; };
+    var after = function (perm) {
+      if (perm === "granted") {
+        return connect(true).then(function (ok) { finish(); closeDlg(); say(ok ? (en() ? "Notifications are on 🔔" : "تم تفعيل الإشعارات 🔔") : (en() ? "Couldn't connect notifications, try again" : "معرفناش نوصّل الإشعارات، جرّب تاني")); });
+      }
+      finish(); refresh();
+      if (perm === "denied") { var d = dlgDone; dlgDone = null; openDlg({ done: d }); }
+      else say(en() ? "Tap Allow when the browser asks" : "لما المتصفح يسألك دوس «سماح»");
+    };
+    var pr;
+    try { pr = Notification.permission === "default" ? new Promise(function (ok) { var r = Notification.requestPermission(ok); if (r && r.then) r.then(ok); }) : Promise.resolve(Notification.permission); }
+    catch (x) { finish(); return; }
+    pr.then(after).catch(finish);
+  }
+  window.smNotif = {
+    state: state, slot: slot, refresh: refresh, open: openDlg,
+    tap: function () { var st = state(); if (st === "retry") { ask(); return; } openDlg(); },
+    hide: function (kind) { try { sessionStorage.setItem("sm-nn-x-" + kind, "1"); } catch (e) {} refresh(); }
+  };
+  /* أول طلب: نعرض خطوة الإشعارات قبل التأكيد. الرفض أو الإغلاق مايلغيش الطلب. */
   window.smNotifGate = function () {
     return new Promise(function (resolve) {
       var first = true; try { first = getOrders().length === 0; } catch (e) {}
-      var sup = "Notification" in window;
-      if (!first || (sup && Notification.permission === "granted")) { resolve(true); return; }
-      var e = en(), ov = document.createElement("div");
-      ov.setAttribute("data-i18n-skip", "");ov.setAttribute("data-sm-escape", "cancel");
-      ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)";
-      function close(v) { try { ov.remove(); } catch (x) {} resolve(v); }
-      function draw(state) {
-        var canAsk = sup && pushOK() && Notification.permission === "default";
-        var msg, btn;
-        if (canAsk) { msg = state === "dismissed" ? (e ? "Please tap Allow in the browser prompt so we can tell you when your order moves." : "اضغط «سماح» في رسالة المتصفح علشان نبلّغك أول بأول بتحديثات طلبك.") : (e ? "This is your first order. Turn on notifications so you can follow it: preparing, shipped and delivered, with a sound." : "ده أول طلب ليك. فعّل الإشعارات علشان تتابع طلبك: قيد التجهيز، اتشحن، وصل، وبصوت تنبيه."); btn = e ? "Turn on notifications" : "تفعيل الإشعارات"; }
-        else if (sup && Notification.permission === "denied") { msg = e ? "Notifications are blocked in your browser settings. You can still order, but turn them on there to follow your order." : "الإشعارات متقفلة من إعدادات المتصفح. تقدر تكمّل الطلب، بس فعّلها من هناك علشان تتابع طلبك."; btn = e ? "Continue" : "كمّل الطلب"; }
-        else { msg = isIOS() && !standalone() ? (e ? "On iPhone: open the site in Safari, tap Share, then Add to Home Screen, and enable notifications from your account later. You can place the order now." : "على الآيفون: افتح الموقع من Safari ← مشاركة ← «إضافة للشاشة الرئيسية» وفعّل الإشعارات من حسابك بعد كده. تقدر تكمّل الطلب دلوقتي.") : (e ? "This browser does not support notifications. You can still place the order." : "المتصفح ده مش بيدعم الإشعارات. تقدر تكمّل الطلب عادي."); btn = e ? "Continue" : "كمّل الطلب"; }
-        ov.innerHTML = '<div style="max-width:380px;width:100%;background:var(--surface-card,#fff);color:var(--text-primary,#222);border:1px solid var(--border-subtle,#ddd);border-radius:24px;padding:24px;text-align:center"><div style="margin:0 auto 8px;color:var(--accent-primary,#0b8a7f);display:flex;justify-content:center;width:100%"><svg style="display:block;margin:0;flex:none" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 003.4 0"/></svg></div><div style="font-weight:800;font-size:17px;margin-bottom:8px">' + (e ? "Follow your order" : "تابع طلبك") + '</div><div style="font-size:13.5px;line-height:1.8;color:var(--text-secondary,#555);margin-bottom:16px">' + msg + '</div><button type="button" id="smng-go" style="width:100%;padding:13px;border-radius:999px;background:var(--accent-primary,#0b8a7f);color:#fff;font-weight:800;font-size:14px;border:0">' + btn + '</button><button type="button" id="smng-no" style="width:100%;padding:10px;margin-top:8px;background:none;border:0;color:var(--text-muted,#888);font-size:12.5px">' + (e ? "Continue without notifications" : "كمّل من غير إشعارات") + '</button></div>';
-        ov.querySelector("#smng-no").onclick = function () { close(false); };
-        ov.querySelector("#smng-go").onclick = function () {
-          if (!canAsk) { close(true); return; }
-          var fin = false, done = function (perm) {
-            if (fin) return; if (perm !== "default" && perm !== undefined) fin = true;
-            if (perm === "granted") { try { subscribe().then(function (s) { window.__pushOn = true; return savePush(s, true); }).catch(function () {}); } catch (x) {} close(true); }
-            else if (perm === "denied") { draw(); }
-            else { draw("dismissed"); }
-          };
-          try { var r = Notification.requestPermission(done); if (r && r.then) r.then(done); } catch (x) { close(true); }
-        };
-      }
-      draw(); document.body.appendChild(ov);
+      if (!first || state() === "on") { resolve(true); return; }
+      openDlg({ gate: true, done: function () { resolve(true); } });
     });
   };
-  window.enablePush = function () {
-    if (!pushOK()) { showToast(t("المتصفح ده مش بيدعم الإشعارات")); return; }
-    Notification.requestPermission().then(function (perm) {
-      if (perm !== "granted") { if (sheetKind === "messages") renderSheet(); return; }
-      return subscribe().then(function (sub) { window.__pushOn = true; return savePush(sub, true); })
-        .then(function () { showToast(t("تم تفعيل الإشعارات 🔔")); if (sheetKind === "messages") renderSheet(); });
-    }).catch(function () { showToast(t("تعذّر تفعيل الإشعارات")); });
+  window.enablePush = function () { window.smNotif.tap(); };
+  window.smNnEnable = function () { window.smNotif.tap(); };
+  window.smFillNotifNote = function (id) { var el = document.getElementById(id); if (el) el.innerHTML = slot("note"); };
+  window.smShowChatNotifNote = function () {
+    var root = document.querySelector("#sheet-modal .cc-glass"); if (!root || root.querySelector('[data-smn="chat"]') || !card("chat")) return;
+    root.insertAdjacentHTML("beforeend", slot("chat"));
+    setTimeout(function () { var n = root.querySelector('[data-smn="chat"]'); if (n) n.remove(); }, 20000);
   };
   function initPush() {
-    if (!pushOK() || Notification.permission !== "granted") return;
-    subscribe().then(function (sub) { window.__pushOn = true; return savePush(sub, false); }).catch(function () {});
+    refresh();
+    if (!pushOK() || Notification.permission !== "granted") { window.__pushOn = false; return; }
+    connect(false);
   }
-  function pushBanner() {
-    var e = en();
-    var box = function (txt, btn) { return '<div class="mb-3 p-3 rounded-2xl text-xs leading-relaxed flex items-center gap-3" style="background:var(--accent-soft);border:1px solid var(--border-subtle);color:var(--text-primary)" data-i18n-skip><span class="flex-1">' + txt + '</span>' + (btn || "") + '</div>'; };
-    var btn = '<button type="button" onclick="enablePush()" class="px-3 py-2 rounded-full text-xs font-bold" style="background:var(--accent-primary);color:#fff;white-space:nowrap">' + (e ? "Enable" : "تفعيل") + '</button>';
-    if (!pushOK()) return isIOS() && !standalone() ? box(e ? "On iPhone: open the site in Safari → Share → “Add to Home Screen”, then enable notifications from here." : "على الآيفون: افتح الموقع من Safari ← مشاركة ← «إضافة إلى الشاشة الرئيسية»، وبعدها فعّل الإشعارات من هنا.") : "";
-    if (Notification.permission === "denied") return box(e ? "Notifications are blocked in your browser settings." : "الإشعارات متقفلة من إعدادات المتصفح، فعّلها من هناك عشان توصلك رسائلنا.");
-    if (Notification.permission === "granted" && window.__pushOn) return "";
-    return box(e ? "Turn on notifications to get offers and order updates even when the site is closed." : "فعّل الإشعارات عشان توصلك العروض وتحديثات طلبك حتى لو الموقع مقفول.", btn);
-  }
-  try { navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function (ev) { if (ev.data && ev.data.type === "open-messages") openSheet("messages"); }); } catch (x) {}
+  function pushBanner() { return slot("sheet"); }
+  (function () {
+    var mount = function () { var h = document.getElementById("site-header"); if (h && !document.querySelector('[data-smn="top"]')) { h.insertAdjacentHTML("afterend", slot("top")); } };
+    mount();
+    try { navigator.permissions.query({ name: "notifications" }).then(function (p) { p.onchange = function () { if (Notification.permission === "granted") { closeDlg(); initPush(); } else { window.__pushOn = false; refresh(); } }; }).catch(function () {}); } catch (x) {}
+    window.addEventListener("popstate", function () { if (dlg && !dlg.getAttribute("data-gate")) closeDlg(); });
+    setInterval(refresh, 2000);
+  })();
+  try { navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function (ev) { var ty = ev.data && ev.data.type; if (ty === "open-messages") openSheet("messages"); else if (ty === "open-chat") openSheet("chat"); }); if (navigator.serviceWorker && navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages(); } catch (x) {}
+  if (/[?&]c=1\b/.test(location.search)) setTimeout(function () { try { openSheet("chat"); history.replaceState(null, "", location.pathname + location.hash); } catch (x) {} }, 1500);
   if (/[?&]m=1\b/.test(location.search)) setTimeout(function () { try { openSheet("messages"); history.replaceState(null, "", location.pathname + location.hash); } catch (x) {} }, 1500);
   function tick() { if (!document.hidden) { syncDiscounts(); syncMessages(); initPush(); if (window.syncOffers) syncOffers(); if (window.syncPerks) syncPerks(); } }
   setTimeout(function () { badge(); tick(); }, 1200);
@@ -7940,33 +8033,31 @@ body::before{inset:auto!important;top:0!important;left:0!important;width:100%!im
 .sm-nn-float{position:absolute;z-index:40;top:calc(env(safe-area-inset-top,0px) + 70px);inset-inline:12px;animation:smNnIn .35s ease}
 @keyframes smNnIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .cc-glass{position:relative}
+.sm-nn .bell{padding:0}
+.sm-nn .tx b{font-size:12.5px}
+.sm-nn .tx{cursor:pointer}
+[data-smn="top"]{position:relative;z-index:5}
+[data-smn="top"] .sm-nn{margin:8px auto 0;width:calc(100% - 24px);max-width:720px}
+[data-smn="sheet"] .sm-nn{margin-bottom:12px}
+[data-smn="note"] .sm-nn{margin:10px 0}
+.smn-ov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;padding:16px;overflow:auto;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.smn-box{margin:auto;width:100%;max-width:380px;background:var(--surface-card,#fff);color:var(--text-primary,#222);border:1px solid var(--border-subtle,#ddd);border-radius:24px;padding:20px;text-align:center}
+.smn-ic{display:flex;justify-content:center;color:var(--accent-primary)}
+.smn-ic svg{width:40px;height:40px}
+.smn-t{font-weight:800;font-size:17px;margin:6px 0 8px}
+.smn-n{font-size:13px;line-height:1.8;color:var(--text-secondary,#555);margin-bottom:8px}
+.smn-s{list-style:none;padding:0;margin:0 0 14px;text-align:start}
+.smn-s li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.9;margin-bottom:8px}
+.smn-s i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;background:var(--accent-soft);color:var(--accent-primary);border:1px solid var(--accent-primary)}
+.smn-mock{border:1px dashed var(--border-subtle,#bbb);border-radius:14px;padding:10px 12px;font-size:12px;margin-bottom:14px;background:var(--surface-elevated,#eee);pointer-events:none}
+.smn-mock .r{display:flex;justify-content:flex-end;gap:16px;margin-top:8px;font-weight:700;opacity:.9}
+.smn-mock .ok{color:var(--accent-primary);border:2px solid var(--accent-primary);border-radius:999px;padding:0 10px}
+.smn-go,.smn-re,.smn-no{display:block;width:100%;border:0;border-radius:999px;font-weight:700;cursor:pointer;padding:12px;font-size:14px;margin-top:6px}
+.smn-go{background:var(--accent-primary);color:var(--btn-primary-text,#fff)}
+.smn-go:disabled{opacity:.6}
+.smn-re{background:var(--accent-soft);color:var(--text-primary)}
+.smn-no{background:transparent;color:var(--text-muted,#777)}
 </style>
-<script id="sm-patch-1126-nn-js">
-(function(){
-  function supported(){return "Notification" in window}
-  function html(floating){
-    if(!supported()||Notification.permission==="granted") return "";
-    var en=(typeof isEN==="function"&&isEN()), denied=Notification.permission==="denied";
-    var tx=denied?(en?"Notifications are blocked in your browser settings. Allow them to follow your order.":"الإشعارات متقفلة من إعدادات المتصفح. فعّلها من هناك عشان تتابع طلبك.")
-      :(en?"Turn on the bell notification to follow your order status and our replies, even when the site is closed.":"فعّل إشعار الجرس 🔔 عشان تتابع حالة طلبك وردود المتجر حتى لو الموقع مقفول.");
-    return '<div class="sm-nn'+(floating?' sm-nn-float':'')+'" dir="auto"><button type="button" class="bell" aria-label="'+(en?"Enable notifications":"تفعيل الإشعارات")+'" onclick="smNnEnable(this)">🔔</button><span class="tx">'+tx+'</span>'
-      +(denied?'':'<button type="button" class="go" onclick="smNnEnable(this)">'+(en?"Enable":"تفعيل")+'</button>')
-      +(floating?'<button type="button" class="xx" aria-label="close" onclick="this.closest(\'.sm-nn\').remove()">×</button>':'')+'</div>';
-  }
-  window.smFillNotifNote=function(id){var e=document.getElementById(id);if(e)e.innerHTML=html(false)};
-  window.smShowChatNotifNote=function(){
-    var h=html(true); if(!h) return;
-    var root=document.querySelector("#sheet-modal .cc-glass"); if(!root||root.querySelector(".sm-nn-float")) return;
-    root.insertAdjacentHTML("beforeend",h);
-    setTimeout(function(){var n=root.querySelector(".sm-nn-float");if(n)n.remove()},20000);
-  };
-  window.smNnEnable=function(btn){
-    if(Notification.permission==="denied"){try{showToast((typeof isEN==="function"&&isEN())?"Allow notifications from your browser settings":"فعّل الإشعارات من إعدادات المتصفح")}catch(e){}return}
-    try{window.enablePush()}catch(e){}
-    setTimeout(function(){document.querySelectorAll(".sm-nn").forEach(function(n){if(Notification.permission==="granted")n.remove()})},1800);
-  };
-})();
-</script>
 <style id="sm-no-dup-pill">html body #cc-bar.cc-bar::before{display:none!important}</style>
 <style id="sm-admin-parity">
 html:not(#x) body #cc-bar .cc-pill .cc-ib svg,html:not(#x) body #cc-bar .cc-send svg{stroke:currentColor!important}
