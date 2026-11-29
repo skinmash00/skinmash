@@ -1,0 +1,28 @@
+§67,67§<script id="sm-chat-link">/* رابط الإشعار admin.html?chat= */(function(){try{var q=new URLSearchParams(location.search),m=q.get("chat");if(m){window.__smChat=m;q.delete("chat");history.replaceState(history.state,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}}catch(e){}})()</script>§7099,7099§
+<link rel="manifest" href="admin.webmanifest">§426358,426376§{if(IMP||demo||!ME)return"";const st=window.admPush?admPush.state():(pushOK()&&Notification.permission==="granted"?"on":"ask"),on=st==="on";return§426495,426495§ ${on?"✅":""}§426519,427674§on?"مفعّلة على الجهاز ده":"مقفولة على الجهاز ده"}. إشعار فوري برسايل الشات والستيكرات، ولما عميل يطلب منتج مش موجود${isOwner()?"، ووصول التقرير اليومي":""}</div></div><button class="btn p sm" onclick="enableAdminPush()">${on?"تحديث":st==="ask"||st==="retry"?"تفعيل":"إزاي؟"}</button></div></div>`};
+function enableAdminPush(){if(window.admPush)admPush.tap()§731892,731892§pending||!(+m.id>0)||m.§731951,732171§return!localStorage.getItem("sm-stklearn-"+me())§734270,734320§pop();if(!el||STKHS.has(el.dataset.id)§736870,736870§if(s&&s.dataset.f){STKQ.length=0;if(s.closest("#chm")){try{localStorage.setItem("sm-stklearn-"+me(),"1")}catch(x){}document.querySelectorAll(".stkhm").forEach(x=>x.remove())}}§773103,773166§§773310,773310§{capture:true});/* لو المتصفح منع التشغيل التلقائي: أول لمسة تشغّله */document.addEventListener("click",e=>{if(!STKBLK)return;STKBLK=false;if(e.target.closest&&e.target.closest(".stk"))return;try{stkAuto(CH.msgs||[])}catch(x){}},§774321,774352§,back=[j,...STKQ].map(x=>x.id);o.ids=o.ids.filter(i=>!back.includes(i)§774503,774581§§774618,774739§!ME)return;if(!STKM.loaded&&ms.some(m=>m.kind==="sticker"))stkLoad();if(document.hidden)return;const o=stkPlayedGet()§775091,775132§§920491,920973§§930777,930902§تكبير اللوحة زي واتساب: بنحرّكها بـ transform أثناء السحب (من غير إعادة رسم الصفحة)، وبنثبّت الارتفاع لما الإصبع يتشال */
+var G=null,lastTap=0,R=D.documentElement;
+function colH(){return kbh()||Math.round(Math.min(300,innerHeight*.4))}
+function imp(el,k,v){if(el)el.style.setProperty(k,v,"important")}
+function unimp(el,l){if(el)l.forEach(function(k){el.style.removeProperty(k)})}
+function paint(){if(!G)return;G.raf=0;imp(G.p,"transform","translate3d(0,"+(G.mx-G.h)+"px,0)");imp(G.cp,"transform","translate3d(0,"+(G.h0-G.h)+"px,0)")}
+function start(p,y){if(G)finish();var col=colH(),mx=Math.max(col,Math.round(innerHeight*.78)),h0=p.offsetHeight;
+G={p:p,y0:y,h0:h0,h:h0,col:Math.min(col,h0),mx:mx,cp:D.querySelector(".chx .chcp"),body:p.querySelector(".stkbody"),s:[[y,performance.now()]],raf:0,end:0,moved:0};
+p.classList.add("smdrag");imp(p,"transition","none");imp(G.cp,"transition","none");imp(p,"height",mx+"px");imp(G.body,"max-height",(mx-120)+"px");paint()}
+function move(y){if(!G||G.end)return;G.h=Math.max(G.col,Math.min(G.mx,G.h0+G.y0-y));if(Math.abs(y-G.y0)>3)G.moved=1;var t=performance.now();G.s.push([y,t]);while(G.s.length>2&&t-G.s[0][1]>110)G.s.shift();if(!G.raf)G.raf=requestAnimationFrame(paint)}
+function release(){if(!G||G.end)return;var a=G.s[0],b=G.s[G.s.length-1],v=performance.now()-b[1]>90?0:(a[0]-b[0])/Math.max(16,b[1]-a[1]),to=G.h;
+if(G.moved)to=v>.3?G.mx:v<-.3?G.col:(G.h>(G.col+G.mx)/2?G.mx:G.col);
+if(G.raf)cancelAnimationFrame(G.raf);G.raf=0;G.end=1;G.to=to;paint();void G.p.offsetHeight;
+var e="transform .24s cubic-bezier(.22,.9,.3,1)";imp(G.p,"transition",e);imp(G.cp,"transition",e);G.h=to;paint();G.tm=setTimeout(finish,260)}
+function finish(){var g=G;if(!g)return;G=null;clearTimeout(g.tm);if(g.raf)cancelAnimationFrame(g.raf);var to=g.end?g.to:g.h;
+if(to>g.col+4){R.style.setProperty("--smkbh",to+"px");R.dataset.smgrown="1"}else{delete R.dataset.smgrown;setVar()}
+unimp(g.p,["height","transform"]);unimp(g.cp,["transform"]);unimp(g.body,["max-height"]);void g.p.offsetHeight;
+requestAnimationFrame(function(){g.p.classList.remove("smdrag");unimp(g.p,["transition"]);unimp(g.cp,["transition"])})}
+function scroller(t,p){for(;t&&t!==p.parentNode;t=t.parentElement){if(t.scrollHeight>t.clientHeight+1&&/(auto|scroll)/.test(getComputedStyle(t).overflowY))return t}return null}
+/* السحب من أي مكان في اللوحة: لفوق وهي صغيرة تكبر، ولتحت وانت في أول القايمة تصغر */
+function touchBind(p){if(p.__smT)return;p.__smT=1;var t0=null;
+p.addEventListener("touchstart",function(e){var t=e.target;t0=null;if(e.touches.length!==1||t.closest(".smgrab,input,textarea,select"))return;t0={x:e.touches[0].clientX,y:e.touches[0].clientY,sc:scroller(t,p),on:0}},{passive:true});
+p.addEventListener("touchmove",function(e){if(!t0)return;var x=e.touches[0].clientX,y=e.touches[0].clientY;
+if(!t0.on){var dx=x-t0.x,dy=y-t0.y;if(Math.abs(dx)<4&&Math.abs(dy)<4)return;var grown=!!R.dataset.smgrown;
+if(Math.abs(dx)>Math.abs(dy)||!((dy<0&&!grown)||(dy>0&&grown&&(!t0.sc||t0.sc.scrollTop<=0)))||!e.cancelable){t0=null;return}t0.on=1;start(p,y)}
+if(e.cancelable)e.preventDefault();move(y)},{passive:false});

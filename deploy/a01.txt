@@ -1,0 +1,48 @@
+function up(){if(t0&&t0.on)release();t0=null}p.addEventListener("touchend",up);p.addEventListener("touchcancel",up)}§930987,930990§!p)return;touchBind(p);if(§931272,931333§{if(G)finish();if(R.dataset.smgrown){delete R§931359,931359§}§931442,931443§hi§931571,931711§e.preventDefault();var now=Date.now();if(now-lastTap<350){lastTap=0;if(G)finish();delete R.dataset.smgrown;setVar();return}lastTap=now;hid=e.pointerId§931759,931776§start(g.parentElement,e.clientY§931834,932108§hid===e.pointerId){move(e.clientY);if(G&&G.moved)lastTap=0}},true);
+function hup(e){if(hid===e.pointerId){hid=null;release()}}
+§932139,932209§hup,true);D.addEventListener("pointercancel",hup§932262,932262§.smdrag{will-change:transform;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}§1074681,1074993§{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px;border-radius:16px;background:var(--accent-soft);border:1px solid var(--accent-primary);font-size:13px}
+.sm-push-banner .bi{flex:none;color:var(--accent-primary);font-size:22px;animation:smnBell 1.6s ease-in-out infinite}
+@keyframes smnBell{0%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(0)}}
+.sm-push-banner .tx{flex:1;min-width:0;cursor:pointer;line-height:1.6}
+.sm-push-banner .tx small{color:var(--text-secondary)}
+.sm-push-banner .go{flex:0 0 auto!important;width:auto!important}
+.sm-push-banner .xx{flex:none;width:28px;height:28px}
+.smn-ov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;padding:16px;overflow:auto}
+.smn-box{margin:auto;width:100%;max-width:380px;background:var(--surface-card);color:var(--text-primary);border:1px solid var(--border-strong);border-radius:24px;padding:20px;text-align:center}
+.smn-ic{color:var(--accent-primary);font-size:38px;display:flex;justify-content:center}
+.smn-t{font-weight:800;font-size:17px;margin:6px 0 8px}
+.smn-n{font-size:13px;line-height:1.8;color:var(--text-secondary);margin-bottom:8px}
+.smn-n.small{font-size:11.5px}
+.smn-s{list-style:none;padding:0;margin:0 0 14px;text-align:start}
+.smn-s li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.9;margin-bottom:8px}
+.smn-s i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;background:var(--accent-soft);color:var(--accent-primary);border:1px solid var(--accent-primary)}
+.smn-mock{border:1px dashed var(--border-strong);border-radius:14px;padding:10px 12px;font-size:12px;margin-bottom:10px;pointer-events:none}
+.smn-mock .r{display:flex;justify-content:flex-end;gap:16px;margin-top:8px;font-weight:700}
+.smn-mock .ok{color:var(--accent-primary);border:2px solid var(--accent-primary);border-radius:999px;padding:0 10px}
+.smn-box .btn{display:flex!important;justify-content:center;width:100%!important;flex:none!important;margin-top:6px;min-height:44px!important;font-size:14px!important}
+.smn-no{display:block;width:100%;background:transparent;border:0;color:var(--text-secondary);font-weight:700;padding:12px;margin-top:4px;cursor:pointer§1079926,1081882§إشعارات الجهاز: تنبيه بيظهر طول ما هي مقفولة ويختفي لما تتفعل، وبيشرح قبل أي خطوة */
+  (function () {
+    var busy = false, failed = false, savedFor = "", savedAt = 0, lastTry = 0, dlg = null;
+    var ua = navigator.userAgent;
+    function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+    function isAndroid() { return /Android/i.test(navigator.userAgent); }
+    function standalone() { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+    function inApp() { return /FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|Line\/|TikTok|BytedanceWebview|musical_ly|Snapchat/i.test(ua) || (isAndroid() && /; wv\)/.test(ua)); }
+    function me() { try { return ME && !IMP && !demo ? ME : null; } catch (e) { return null; } }
+    function state() {
+      if (!pushOK()) return inApp() ? "inapp" : (isIOS() && !standalone()) ? "ios" : "unsupported";
+      var p = Notification.permission;
+      if (p === "granted") return failed ? "retry" : "on";
+      if (inApp()) return "inapp";
+      return p === "denied" ? "blocked" : "ask";
+    }
+    var TXT = {
+      ask: ["الإشعارات مقفولة", "فعّلها عشان يوصلك تنبيه بالطلبات والرسايل حتى والموقع مقفول.", "فعّل"],
+      blocked: ["الإشعارات محظورة", "متقفلة من إعدادات المتصفح. دوس وهنقولك تفتحها إزاي.", "إزاي؟"],
+      ios: ["الإشعارات على الآيفون", "محتاجة خطوة صغيرة الأول. دوس وهنشرحلك.", "إزاي؟"],
+      inapp: ["الإشعارات مش هتشتغل من هنا", "افتح الصفحة في المتصفح نفسه.", "إزاي؟"],
+      unsupported: ["المتصفح ده مش بيدعم الإشعارات", "دوس وهنقولك تعمل إيه.", "إزاي؟"],
+      retry: ["الإشعارات لسه مش متوصلة", "دوس عشان نحاول تاني.", "حاول تاني"]
+    };
+    function save() {
+      var work = (async function () {
