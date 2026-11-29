@@ -1,0 +1,44 @@
+      document.body.appendChild(dlg);
+      dlg.querySelector(".smn-no").onclick = close;
+      var re = dlg.querySelector(".smn-re"); if (re) re.onclick = function () { location.reload(); };
+      var go = dlg.querySelector(".smn-go");
+      if (go) go.onclick = function () {
+        if (g.act === "chrome") { location.href = "intent://" + location.host + location.pathname + "#Intent;scheme=https;package=com.android.chrome;end"; return; }
+        if (g.act === "check" && Notification.permission === "denied") { toast("لسه محظورة. لو غيّرتها دوس «تحديث الصفحة»", 1); return; }
+        ask(go);
+      };
+    }
+    function dismissed() { try { return sessionStorage.getItem("sm-adm-nn-x") === "1"; } catch (e) { return false; } }
+    function refresh() {
+      var main = document.getElementById("main"), el = document.getElementById("sm-push-alert"), st = state();
+      var show = !!me() && st !== "on" && !dismissed();
+      var top = document.getElementById("pushTop"); if (top) top.classList.toggle("hidden", !me() || st === "on");
+      if (!show || !main) { if (el) el.remove(); if (st === "on") close(); return; }
+      if (el && el.getAttribute("data-st") === st && main.contains(el)) return;
+      if (el) el.remove();
+      el = document.createElement("div"); el.id = "sm-push-alert"; el.className = "sm-push-banner"; el.setAttribute("data-st", st);
+      var x = TXT[st];
+      el.innerHTML = '<span class="bi">' + ic("bell") + '</span><span class="tx"><b>' + x[0] + '</b><br><small>' + x[1] + '</small></span><button type="button" class="btn p sm go">' + x[2] + '</button><button type="button" class="ib xx" aria-label="إغلاق">✕</button>';
+      el.querySelector(".go").onclick = tap; el.querySelector(".tx").onclick = tap;
+      el.querySelector(".xx").onclick = function () { try { sessionStorage.setItem("sm-adm-nn-x", "1"); } catch (e) {} el.remove(); };
+      main.insertBefore(el, main.firstChild);
+    }
+    function tap() { var st = state(); if (st === "retry") { ask(); return; } if (st === "on") { connect(true); return; } open(); }
+    function tick() {
+      var m = me();
+      if (m && pushOK() && Notification.permission === "granted" && (savedFor !== m.user_id || Date.now() - savedAt > 216e5) && Date.now() - lastTry > 60000) connect(false);
+      refresh();
+    }
+    window.admPush = { state: state, tap: tap, open: open, refresh: refresh };
+    var mn = document.getElementById("main"); if (mn && window.MutationObserver) new MutationObserver(function () { if (!document.getElementById("sm-push-alert")) refresh(); }).observe(mn, { childList: true });
+    try { navigator.permissions.query({ name: "notifications" }).then(function (p) { p.onchange = function () { if (Notification.permission === "granted") { close(); failed = false; lastTry = 0; savedFor = ""; } tick(); }; }).catch(function () {}); } catch (x) {}
+    setInterval(tick, 2000);
+  })(§1112532,1112532§
+<script id="sm-push-open">
+/* فتح المحادثة لما تدوس على الإشعار + تحديث ملف الإشعارات تلقائيا */
+(()=>{let tm=0;const ok=x=>/^[0-9a-f-]{36}$/i.test(x||"");
+const go=id=>{clearInterval(tm);let n=0;tm=setInterval(()=>{if(++n>75){clearInterval(tm);return}try{if(!ME)return;if(!$("chx")){if(CH.ok)chOpen();return}if((CH.rooms||[]).some(r=>r.id===id)){clearInterval(tm);if(!CH.room||CH.room.id!==id||CH.mon)chRoom(id)}}catch(e){}},400)};
+if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.type==="open-chat"&&ok(d.room))go(d.room)});if(navigator.serviceWorker.startMessages)navigator.serviceWorker.startMessages();
+if("Notification" in window&&Notification.permission==="granted")navigator.serviceWorker.register("admin-sw.js",{scope:"./admin-push/"}).then(r=>r.update()).catch(()=>{})}
+if(ok(window.__smChat))go(window.__smChat)})();
+</script>

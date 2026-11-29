@@ -1,0 +1,51 @@
+        var reg = await navigator.serviceWorker.register("admin-sw.js", { scope: "./admin-push/" });
+        await new Promise(function (r) { if (reg.active) return r(); var w = reg.installing || reg.waiting; w && w.addEventListener("statechange", function () { reg.active && r(); }); setTimeout(r, 8000); });
+        var sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID) });
+        var j = sub.toJSON();
+        await rs("rpc/save_admin_push_sub", { method: "POST", body: JSON.stringify({ p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }) });
+      })();
+      return Promise.race([work, new Promise(function (_, no) { setTimeout(function () { no(new Error("المتصفح اتأخر، جرّب تاني")); }, 20000); })]);
+    }
+    function connect(tell) {
+      var m = me(); if (!m || busy) return Promise.resolve(false);
+      busy = true; lastTry = Date.now(); var uid = m.user_id;
+      return save().then(function () { failed = false; savedFor = uid; savedAt = Date.now(); busy = false; if (tell) toast("تم تفعيل الإشعارات 🔔"); refresh(); return true; })
+        .catch(function (e) { failed = true; busy = false; if (tell) toast("فشل: " + e.message, 1); refresh(); return false; });
+    }
+    function guide(st) {
+      var site = location.host;
+      if (st === "blocked") {
+        var s = isIOS() ? ["افتح <b>إعدادات</b> الآيفون ← <b>الإشعارات</b>.", "اختار تطبيق الأدمن.", "شغّل <b>السماح بالإشعارات</b> وارجع هنا."]
+          : /SamsungBrowser/.test(ua) ? ["دوس <b>☰</b> ← <b>الإعدادات</b>.", "ادخل <b>الإشعارات</b> أو أذونات المواقع.", "اسمح لموقع <b>" + site + "</b> وارجع هنا."]
+          : isAndroid() ? ["دوس على العلامة اللي <b>جنب عنوان الموقع</b> فوق (🔒 أو ⚙).", "دوس <b>الأذونات</b> ← <b>الإشعارات</b> ← <b>سماح</b>.", "مش لاقيها؟ <b>⋮</b> ← الإعدادات ← إعدادات المواقع ← الإشعارات ← <b>" + site + "</b> ← سماح."]
+          : ["دوس على العلامة جنب عنوان الموقع.", "خلّي <b>الإشعارات</b> على <b>سماح</b>.", "حدّث الصفحة."];
+        return { t: "افتح الإشعارات", n: "المتصفح مش بيسمح للموقع يفتح الإعدادات بنفسه، فاعمل الخطوات دي:", s: s, go: "عملتها، اتأكد", act: "check", reload: true };
+      }
+      if (st === "ios") return { t: "الإشعارات على الآيفون", n: "محتاجة iOS 16.4 أو أحدث.", s: ["افتح صفحة الأدمن من <b>Safari</b>.", "دوس زرار <b>المشاركة</b> (المربع اللي طالع منه سهم).", "اختار <b>إضافة إلى الشاشة الرئيسية</b>.", "افتحها من الأيقونة الجديدة، سجّل دخول، ودوس <b>فعّل</b>."] };
+      if (st === "inapp" || st === "unsupported") return { t: "افتح الصفحة في المتصفح", s: isAndroid() ? ["دوس <b>افتح في Chrome</b> تحت.", "سجّل دخول ودوس <b>فعّل</b>."] : isIOS() ? ["دوس <b>⋯</b> واختار <b>فتح في Safari</b>.", "وبعدين ضيفها للشاشة الرئيسية."] : ["افتح الصفحة من Chrome أو Edge أو Firefox."], go: isAndroid() ? "افتح في Chrome" : null, act: "chrome" };
+      return { t: "تفعيل الإشعارات", s: ["دوس على <b>فعّل دلوقتي</b> تحت.", "المتصفح هيسألك، دوس <b>سماح (Allow)</b>."], go: "فعّل دلوقتي", act: "ask", mock: true, n: "لو الموبايل مقفل إشعارات Chrome كله: إعدادات الموبايل ← التطبيقات ← Chrome ← الإشعارات ← تشغيل." };
+    }
+    function close() { if (dlg) { dlg.remove(); dlg = null; } }
+    function ask(btn) {
+      if (!pushOK()) return; if (btn) btn.disabled = true;
+      var after = function (perm) {
+        if (btn) btn.disabled = false;
+        if (perm === "granted") { close(); failed = false; connect(true); return; }
+        refresh();
+        if (perm === "denied") open(); else toast("لما المتصفح يسألك دوس «سماح»", 1);
+      };
+      var pr = Notification.permission === "default" ? new Promise(function (ok) { var r = Notification.requestPermission(ok); if (r && r.then) r.then(ok); }) : Promise.resolve(Notification.permission);
+      pr.then(after).catch(function () { if (btn) btn.disabled = false; });
+    }
+    function open() {
+      var st = state(); if (st === "on") return; close();
+      var g = guide(st === "retry" ? "ask" : st);
+      dlg = document.createElement("div"); dlg.className = "smn-ov"; dlg.dir = "rtl";
+      dlg.innerHTML = '<div class="smn-box" role="dialog" aria-modal="true" aria-label="' + g.t + '"><div class="smn-ic">' + ic("bell") + '</div><div class="smn-t">' + g.t + '</div>' +
+        (g.n && st !== "ask" ? '<div class="smn-n">' + g.n + '</div>' : "") +
+        '<ol class="smn-s">' + g.s.map(function (x, i) { return '<li><i>' + (i + 1) + '</i><span>' + x + '</span></li>'; }).join("") + '</ol>' +
+        (g.mock ? '<div class="smn-mock" aria-hidden="true"><div>' + location.host + ' عايز يبعتلك إشعارات</div><div class="r"><span>حظر</span><span class="ok">سماح 👈</span></div></div><div class="smn-n small">' + g.n + '</div>' : "") +
+        (g.go ? '<button type="button" class="btn p smn-go">' + g.go + '</button>' : "") +
+        (g.reload ? '<button type="button" class="btn g smn-re">تحديث الصفحة</button>' : "") +
+        '<button type="button" class="smn-no">مش دلوقتي</button></div>';
