@@ -1,15 +1,40 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>SKIN MASH - تجربة لوحة الأدمن</title>
-<style>html,body{margin:0;height:100%;background:#fff}iframe{border:0;width:100%;height:100%;display:block}</style></head>
-<body><iframe id="f" src="admin.html"></iframe>
+<style>
+html,body{margin:0;height:100%;background:#fff;font-family:system-ui,sans-serif}
+#bar{position:fixed;top:0;left:0;right:0;height:38px;display:flex;align-items:center;gap:6px;padding:0 8px;background:#1f2937;color:#fff;font-size:12px;z-index:5;overflow-x:auto;white-space:nowrap}
+#bar b{margin-inline-end:4px;font-weight:700}
+#bar button{border:0;border-radius:14px;padding:5px 10px;font:inherit;background:#374151;color:#fff;cursor:pointer}
+#bar button.on{background:#10b981}
+iframe{position:fixed;top:38px;left:0;width:100%;height:calc(100% - 38px);border:0;display:block}
+#ntf{position:fixed;top:46px;left:50%;transform:translate(-50%,-220%);width:min(92vw,380px);background:rgba(30,30,34,.96);color:#fff;border-radius:16px;padding:11px 13px;z-index:9;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.35);transition:transform .45s ease;direction:rtl;cursor:pointer}
+#ntf.show{transform:translate(-50%,0)}
+#ntf i{flex:0 0 36px;height:36px;border-radius:9px;background:#10b981;display:grid;place-items:center;font-style:normal;font-weight:800}
+#ntf small{opacity:.65;display:block;font-size:11px}
+#ntf span{font-size:13px;line-height:1.5}
+</style></head>
+<body>
+<div id="bar"><b>تجربة بيانات وهمية</b><span>اعرض كـ:</span>
+<button data-r="owner">المالك</button><button data-r="partner">شريك</button><button data-r="admin">أدمن</button>
+<button id="simc">عميل جديد في الشات</button><button id="simn">إشعار موبايل</button></div>
+<div id="ntf"><i>SM</i><span><small>SKIN MASH · الآن</small><b id="nt">طلب جديد</b><br><span id="nb"></span></span></div>
+<iframe id="f" src="admin.html"></iframe>
+<script src="demo-mock.js"></script>
 <script>
+var role="owner";try{role=sessionStorage.getItem("demoRole")||"owner"}catch(e){}
+document.querySelectorAll("#bar [data-r]").forEach(function(b){if(b.dataset.r===role)b.className="on";b.onclick=function(){try{sessionStorage.setItem("demoRole",b.dataset.r)}catch(e){}location.reload()}});
 var f=document.getElementById("f"),tries=0,done=false;
 function go(){
-  if(done)return;
-  tries++;
-  try{var w=f.contentWindow;if(w&&typeof w.startDemo==="function"&&w.document&&w.document.getElementById("mb")){done=true;w.startDemo();return}}catch(e){}
-  if(tries<150)setTimeout(go,300);
+  if(done)return;tries++;
+  try{var w=f.contentWindow;
+    if(w&&typeof w.start==="function"&&w.document&&w.document.getElementById("mb")&&w.eval("typeof SEED")!=="undefined"){done=true;SMDemoMock.install(w);w.start();return}}catch(e){console.log(e)}
+  if(tries<200)setTimeout(go,300);
 }
-f.addEventListener("load",go);
-setTimeout(go,500);
+f.addEventListener("load",go);setTimeout(go,500);
+var nt=document.getElementById("ntf"),tm;
+function notify(t,b){document.getElementById("nt").textContent=t;document.getElementById("nb").textContent=b;nt.classList.add("show");clearTimeout(tm);tm=setTimeout(function(){nt.classList.remove("show")},6000);try{var w=f.contentWindow;w.beep&&w.beep("ntf")}catch(e){}}
+nt.onclick=function(){nt.classList.remove("show");try{f.contentWindow.go("or")}catch(e){}};
+document.getElementById("simn").onclick=function(){notify("طلب جديد SM-1004","نورهان سعيد · 2 منتجات · 330 ج")};
+document.getElementById("simc").onclick=function(){try{f.contentWindow.__demoSimulate()}catch(e){}};
+setTimeout(function(){notify("رسالة جديدة","منى أحمد: ممكن أطلبه؟")},25000);
 </script></body></html>
