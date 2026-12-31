@@ -1,3 +1,5 @@
+/* قراءة متغيرات اللوحة من غير eval (سياسة CSP في admin.html بتمنعه): سكربت صغير جوه الإطار نفسه */
+window.smDemoEv = function (w, x) { var d = w.document, s = d.createElement("script"); w.__dv = undefined; s.textContent = "window.__dv=(" + x + ")"; d.head.appendChild(s); s.remove(); var v = w.__dv; try { delete w.__dv; } catch (e) {} return v; };
 (function () {
 var NOW = Date.now(), H = 36e5, D = 864e5;
 var iso = function (t) { return new Date(t).toISOString(); };
@@ -5,11 +7,11 @@ var uid = function (n) { return "00000000-0000-4000-8000-" + String(n).padStart(
 var ROLE = (function () { try { return sessionStorage.getItem("demoRole") || "owner"; } catch (e) { return "owner"; } })();
 var ME_ID = { owner: uid(1), partner: uid(4), admin: uid(2) }[ROLE] || uid(1);
 function install(w) {
-var U = w.eval("U");
+var U = smDemoEv(w, "U");
 var T = {};
 var seq = 1000;
 var CATIMG = { "العناية بالشعر": "img-hair-1aaf64dd.jpg", "العطور": "img-perfume-0f4e1be5.jpg", "العناية بالبشرة": "img-skin-6c957d79.jpg", "العناية بالجسم": "img-body-3bc69df6.jpg", "الإكسسوارات": "img-accessories-d17885e6.jpg" };
-var SEED = w.eval("SEED");
+var SEED = smDemoEv(w, "SEED");
 T.products = SEED.map(function (x, i) {
 return { id: x.id, name: x.name, category: x.category, sub_category: x.sub, price: x.price, description: x.desc, image: "assets/" + (CATIMG[x.category] || CATIMG["العناية بالشعر"]), fallback: "", is_men: !!x.men, created_at: iso(NOW - (30 - i) * D), stock: [null, 12, 3, 0, 25][x.id % 5], published: true, name_en: "", description_en: "" };
 });
@@ -113,10 +115,10 @@ if (!AUTO.on) return;
 msg(r, OWN, "أهلاً ياسمين 🌷 فريقنا هيرد عليك حالاً.", "auto", 0, { cid: "auto-inquiry" });
 var pick = MONA; r.assigned_to = pick; r.members = [OWN, NAD, pick];
 T.admin_log.unshift(L(2, "منى", "محادثة جديدة موزّعة تلقائياً", "ياسمين خالد", 0));
-try { w.eval("chRooms()"); } catch (e) { }
-try { w.eval('toast("وصلت محادثة جديدة ورد عليها النظام تلقائي ✅")'); } catch (e) { }
+try { smDemoEv(w, "chRooms()"); } catch (e) { }
+try { smDemoEv(w, 'toast("وصلت محادثة جديدة ورد عليها النظام تلقائي ✅")'); } catch (e) { }
 }, 2500);
-try { w.eval("chRooms()"); } catch (e) { }
+try { smDemoEv(w, "chRooms()"); } catch (e) { }
 }
 setTimeout(simulateNewCustomer, 30000);
 w.__demoSimulate = simulateNewCustomer;
@@ -231,7 +233,7 @@ if (!ex) { PURGE.push({ id: PURGE.length + 1, kind: kind, ref: String(ref), labe
 return { pending: true };
 }
 function fn(name, body) {
-if (name === "describe-product") return { name: "سيروم فيتامين C للتفتيح", name_en: "Vitamin C Brightening Serum", description: "سيروم خفيف بتركيز فيتامين C يفتّح البشرة ويقلل آثار التصبغات ويمنحها نضارة وإشراقة. مناسب للاستخدام الصباحي مع واقي الشمس.", description_en: "A lightweight vitamin C serum that brightens skin and fades dark spots.", category: "العناية بالبشرة", sub_category: (w.eval("CAT")["العناية بالبشرة"] || [""])[0], is_men: false };
+if (name === "describe-product") return { name: "سيروم فيتامين C للتفتيح", name_en: "Vitamin C Brightening Serum", description: "سيروم خفيف بتركيز فيتامين C يفتّح البشرة ويقلل آثار التصبغات ويمنحها نضارة وإشراقة. مناسب للاستخدام الصباحي مع واقي الشمس.", description_en: "A lightweight vitamin C serum that brightens skin and fades dark spots.", category: "العناية بالبشرة", sub_category: (smDemoEv(w, "CAT")["العناية بالبشرة"] || [""])[0], is_men: false };
 if (name === "sm-improve-text") return { text: (body && body.text ? body.text : "") + " ✨ (تم تحسين الصياغة بالذكاء الاصطناعي)" };
 if (name === "sm-payroll-parse") return { salary: 4000, day_rate: null, late_rule: { minutes: 10, amount: 5 }, extra_rule: { minutes: 60, amount: 20 }, days_worked: 26, deductions: [{ title: "سلفة", amount: 200 }], bonuses: [{ title: "حافز مبيعات", amount: 300 }] };
 return {};
@@ -257,7 +259,7 @@ return done(200, null);
 };
 var b64 = function (o) { return btoa(JSON.stringify(o)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); };
 var FAKE = b64({ alg: "none" }) + "." + b64({ sub: ME_ID, role: "authenticated", email: "demo@demo.local", exp: 4102444800 }) + ".demo";
-var SS = w.eval("SS"), sess = JSON.stringify({ a: FAKE, r: "demo", e: 4102444800 });
+var SS = smDemoEv(w, "SS"), sess = JSON.stringify({ a: FAKE, r: "demo", e: 4102444800 });
 var sp = w.Storage.prototype, g0 = sp.getItem, s0 = sp.setItem, r0 = sp.removeItem;
 sp.getItem = function (k) { return k === SS ? sess : g0.call(this, k); };
 sp.setItem = function (k, v) { if (k === SS) return; return s0.call(this, k, v); };
