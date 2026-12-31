@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="dark">
-<head><script>if(new URLSearchParams(location.search).has('sm-edit-preview')){const originalFetch=window.fetch;window.fetch=function(input,init){const method=String(init?.method||'GET').toUpperCase();const u=String(input?.url||input);if(method!=='GET'&&method!=='HEAD'&&!u.includes('/rpc/get_store_settings'))return Promise.resolve(new Response(JSON.stringify({error:'preview_read_only',message:'المعاينة للعرض والتعديل الشكلي فقط'}),{status:403,headers:{'Content-Type':'application/json'}}));return originalFetch.apply(this,arguments)};document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true)}</script>
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://unnexzitkirtqvhmynwh.supabase.co https://images.unsplash.com https://cdn.jsdelivr.net; media-src 'self' data: blob: https://unnexzitkirtqvhmynwh.supabase.co; connect-src 'self' data: blob: https://unnexzitkirtqvhmynwh.supabase.co; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>if(new URLSearchParams(location.search).has('sm-edit-preview')){const originalFetch=window.fetch;window.fetch=function(input,init){const method=String(init?.method||'GET').toUpperCase();const u=String(input?.url||input);if(method!=='GET'&&method!=='HEAD'&&!u.includes('/rpc/get_store_settings'))return Promise.resolve(new Response(JSON.stringify({error:'preview_read_only',message:'المعاينة للعرض والتعديل الشكلي فقط'}),{status:403,headers:{'Content-Type':'application/json'}}));return originalFetch.apply(this,arguments)};document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true)}</script>
 <script>/* Cairo time: كل العرض بتوقيت القاهرة، والتخزين timestamp (ISO/UTC) */
 (function(){var TZ="Africa/Cairo",P=Date.prototype;
 ["toLocaleDateString","toLocaleTimeString","toLocaleString"].forEach(function(k){var o=P[k];P[k]=function(l,opt){opt=Object.assign({},opt||{});if(!opt.timeZone)opt.timeZone=TZ;return o.call(this,l,opt)}});
@@ -3230,7 +3230,7 @@ html,body{margin:0;padding:0;width:100%;min-width:0;max-width:100%}
                 <label class="gd"><input type="radio" name="pf-gender" value="f" ${cur === "f" ? "checked" : ""}${on}><span><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-venus"/></svg>${t("أنثى")}</span></label>
                 <label class="gd"><input type="radio" name="pf-gender" value="m" ${cur === "m" ? "checked" : ""}${on}><span><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-mars"/></svg>${t("ذكر")}</span></label></div>`;
         }
-        function pushGender(phone, g) { if (phone && (g === "f" || g === "m")) { try { smRpc("set_customer_gender", { p_phone: phone, p_gender: g }); } catch (e) {} } }
+        function pushGender(phone, g) { if (phone && (g === "f" || g === "m")) { try { (window.smRpcS || smRpc)("set_customer_gender", { p_phone: phone, p_gender: g }); } catch (e) {} } }
         function setGender(g) { const p = getProfile(); if (!p) return; p.gender = g; store.set("sm-profile", p); pushGender(p.phone, g); try { smAcctNote("gender", p.phone); } catch (e) {} renderSheet(); showToast(t("تم حفظ بياناتك")); }
         async function acctStatus(phone) {
             /* customer_check (من skinmash-v4.sql) بيعتبر العميل محذوف حتى لو علامة الحذف اتمسحت؛ لو مش موجودة نرجع للدالة القديمة */
@@ -3416,7 +3416,7 @@ html,body{margin:0;padding:0;width:100%;min-width:0;max-width:100%}
         }
 
         function avatarInner(photo) {
-            return photo ? `<img src="${photo}" alt="">` : `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-user"/></svg>`;
+            return photo ? `<img src="${escHtml(photo)}" alt="">` : `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-user"/></svg>`;
         }
         function profileRow(ico, k, v) {
             return `<div class="pf-row"><span class="pf-ic"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#${ico}"/></svg></span>
@@ -3443,7 +3443,7 @@ html,body{margin:0;padding:0;width:100%;min-width:0;max-width:100%}
             if (!editing) {
                 const on = getOrders().length;
                 const last = getOrders().find(o => o.status === "sent");
-                const trk = last ? `<div class="order-card" style="margin-bottom:14px"><div class="flex items-center justify-between gap-2"><div class="text-sm font-bold">${last.id}</div><div class="text-[11px]" style="color: var(--text-muted);">${fmtDate(last.ts)}</div></div>${trackHTML(last.fs)}${cancelHTML(last)}</div>` : "";
+                const trk = last ? `<div class="order-card" style="margin-bottom:14px"><div class="flex items-center justify-between gap-2"><div class="text-sm font-bold">${escHtml(last.id)}</div><div class="text-[11px]" style="color: var(--text-muted);">${fmtDate(last.ts)}</div></div>${trackHTML(last.fs)}${cancelHTML(last)}</div>` : "";
                 const gRow = p.gender ? profileRow("i-user", t("النوع"), genderLabel(p.gender)) : `<div class="pf-row" style="display:block"><div class="pf-k" style="margin-bottom:8px">${t("حدد نوعك (لتخاطبك الرسائل بشكل مناسب)")}</div>${genderPicker("", true)}</div>`;
                 return head + trk + `<div class="space-y-2.5">
                     ${gRow}
@@ -3520,6 +3520,9 @@ html,body{margin:0;padding:0;width:100%;min-width:0;max-width:100%}
         }
         window.smRpcS = async function (fn, body) { const tk = await smSessTok(); return fetch(SM_SB + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SM_KEY, Authorization: "Bearer " + (tk || SM_KEY), "Content-Type": "application/json" }, body: JSON.stringify(body) }); };
         window.smSessTok = smSessTok;
+        /* اسم ملف عشوائي قوي (مينفعش يتخمن) + رفع بجلسة العميل لو داخل بحسابه */
+        window.smRnd = function () { return Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return (b % 36).toString(36); }).join(""); };
+        window.smUp = async function (nm, type, blob, signal) { let tk = null; try { tk = await smSessTok(); } catch (e) {} const go = function (t) { return fetch(SM_SB + "/storage/v1/object/request-images/" + nm, { method: "POST", headers: { apikey: SM_KEY, Authorization: "Bearer " + t, "Content-Type": type }, body: blob, signal: signal }); }; const r = await go(tk || SM_KEY); return tk && (r.status === 400 || r.status === 401 || r.status === 403) ? go(SM_KEY) : r; };
         async function rpcTok(fn, body, tok) {
             try {
                 const r = await fetch(SM_SB + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SM_KEY, Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -3616,20 +3619,26 @@ const waResetLink = (ph, nm, g) => {
         }
         async function isStaffPhone(ph) { try { const rv = await smRpc("sm_phone_reserved", { p_phone: ph }); return !!(rv.ok && (await rv.json()) === true); } catch (e) { return false; } }
         function openStaffBox() { authMode = "staff"; try { renderSheet(); } catch (e) {} }
+        async function staffFetch(u, pw) {
+            try {
+                const r = await fetch(SM_SB + "/functions/v1/admin-login", { method: "POST", headers: { apikey: SM_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ username: u, password: pw }) });
+                let j = null; try { j = await r.json(); } catch (e) {}
+                if (r.ok && j && j.access_token) { try { localStorage.setItem("sm-sess", JSON.stringify({ at: j.access_token, rt: j.refresh_token || "", exp: Date.now() + (+j.expires_in || 3600) * 1000 - 60000 })); } catch (e) {} }
+                return { ok: r.ok, status: r.status, j: j };
+            } catch (e) { return { net: true }; }
+        }
         async function doStaff(e) {
             e.preventDefault(); if (authBusy) return;
             const u = fv("st-u").toLowerCase(), pw = (document.getElementById("st-pw") || {}).value || "";
             if (!u || !pw) { showToast(_l("اكتب اسم المستخدم وكلمة السر", "Enter username and password")); return; }
             authBusy = true; const btn = document.getElementById("st-btn"); if (btn) btn.disabled = true;
             const done = () => { authBusy = false; if (btn) btn.disabled = false; };
-            let em = u;
-            if (!u.includes("@")) { try { const r0 = await smRpc("admin_login_email", { p_username: u }); const j0 = r0.ok ? await r0.json() : null; if (typeof j0 === "string" && j0.includes("@")) em = j0; else em = ""; } catch (x) { em = ""; } }
-            if (!em) { done(); showToast(_l("بيانات الدخول غير صحيحة", "Wrong login details")); return; }
-            const t0 = await authFetch("token?grant_type=password", { email: em, password: pw });
+            /* D6: الدخول باسم المستخدم من دالة admin-login، فالإيميل مبيظهرش */
+            const t0 = u.includes("@") ? await authFetch("token?grant_type=password", { email: u, password: pw }) : await staffFetch(u, pw);
             const tok = t0.ok && t0.j && t0.j.access_token;
-            if (!tok) { done(); showToast(t0.net ? authMsg(t0) : _l("بيانات الدخول غير صحيحة", "Wrong login details")); return; }
+            if (!tok) { done(); showToast(t0.net ? authMsg(t0) : t0.status === 429 ? _l("حاولت كتير، استنى ربع ساعة.", "Too many attempts, please wait 15 minutes.") : t0.status >= 500 ? _l("خدمة الدخول مش متاحة دلوقتي، جرب تاني.", "Login service is unavailable, please try again.") : _l("بيانات الدخول غير صحيحة", "Wrong login details")); return; }
             const r = await rpcTok("sm_staff_enter", {}, tok); done();
-            if (r.ok && r.j && r.j.ok) { await completeLogin(r.j, em); return; }
+            if (r.ok && r.j && r.j.ok) { let em = u.includes("@") ? u : ""; try { em = em || JSON.parse(atob(tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || ""; } catch (x) {} await completeLogin(r.j, em); return; }
             showToast(r.j && r.j.reason === "no_phone" ? _l("رقمك مش مسجّل في حساب الإدارة، كلّم المالك.", "Your number isn't set on your team account. Ask the owner.") : _l("الحساب ده مش حساب إدارة.", "This isn't a team account."));
         }
         /* لو الموظف داخل لوحة الإدارة على نفس الجهاز، يدخل المتجر تلقائي */
@@ -3921,7 +3930,7 @@ const waResetLink = (ph, nm, g) => {
         function cancelHTML(o) {
             if (!canCancel(o)) return "";
             const en = isEN();
-            return `<div class="cx-box"><button type="button" class="btn-cancel" onclick="cancelMyOrder('${o.id}')"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>${en ? "Cancel order" : "إلغاء الطلب"}</span></button><p class="cx-note">${en ? "You can cancel only until the order is being prepared. The deposit is non-refundable." : "تقدر تلغي الطلب قبل ما يبقى «قيد التجهيز» فقط. والعربون مش بيترجع في حالة الإلغاء."}</p></div>`;
+            return `<div class="cx-box"><button type="button" class="btn-cancel" onclick="cancelMyOrder('${escJ(o.id)}')"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>${en ? "Cancel order" : "إلغاء الطلب"}</span></button><p class="cx-note">${en ? "You can cancel only until the order is being prepared. The deposit is non-refundable." : "تقدر تلغي الطلب قبل ما يبقى «قيد التجهيز» فقط. والعربون مش بيترجع في حالة الإلغاء."}</p></div>`;
         }
         /* نسخ رسالة الطلب (لو العميل ما بعتهاش على واتساب) */
         function canCopyMsg(o) { return !!o && (o.fs || "new") === "new" && !!o.customer && o.subtotal != null && !!o.pay; }
@@ -3930,7 +3939,7 @@ const waResetLink = (ph, nm, g) => {
             const en = isEN();
             if (o.status === "sent") return `<div class="cx-box"><button type="button" class="btn-ghost" style="padding:9px 12px;font-size:12.5px;" onclick="openSheet('chat')"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>${en ? "Open chat with the store" : "فتح المحادثة مع المتجر"}</span></button></div>`;
             return `<div class="cx-box"><p class="cx-note" style="margin:0 0 8px">${en ? "Didn't send the order message in the chat? Copy it and send it to the store." : "ما بعتّش رسالة الطلب في المحادثة؟ انسخها وابعتها للمتجر."}</p>
-                <div class="flex gap-2"><button type="button" class="btn-ghost" style="padding:9px 12px;font-size:12.5px;" onclick="copyOrderMsg('${o.id}')"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-receipt"/></svg><span>${en ? "Copy message" : "نسخ الرسالة"}</span></button>
+                <div class="flex gap-2"><button type="button" class="btn-ghost" style="padding:9px 12px;font-size:12.5px;" onclick="copyOrderMsg('${escJ(o.id)}')"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-receipt"/></svg><span>${en ? "Copy message" : "نسخ الرسالة"}</span></button>
                 ${o.status === "sent" ? `<button type="button" class="btn-acc" style="padding:9px 12px;font-size:12.5px;" onclick="openStoreChat()"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>${en ? "Open store chat" : "فتح محادثة المتجر"}</span></button>` : ""}</div></div>`;
         }
         async function copyOrderMsg(id) {
@@ -3980,15 +3989,15 @@ const waResetLink = (ph, nm, g) => {
             return notifBox() + reqsHTML(reqs) + `<div class="space-y-3">` + list.map((o, ix) => dayHdr(list, ix) + `
                 <div class="order-card">
                     <div class="flex items-center justify-between gap-2 mb-1">
-                        <div><div class="text-sm font-bold">${o.id}</div><div class="text-[11px]" style="color: var(--text-muted);">${fmtDate(o.ts)}</div></div>
+                        <div><div class="text-sm font-bold">${escHtml(o.id)}</div><div class="text-[11px]" style="color: var(--text-muted);">${fmtDate(o.ts)}</div></div>
                         ${o.status === "sent" ? "" : `<span class="chip chip-wait">${t("بانتظار التأكيد عبر واتساب")}</span>`}
                     </div>
                     ${o.status === "sent" ? trackHTML(o.fs) : ""}
-                    <ul class="text-xs space-y-1 mb-3 mt-2" style="color: var(--text-secondary);">${o.items.map(i => `<li>${escHtml(t(i.name))} × ${i.qty}</li>`).join("")}</ul>
+                    <ul class="text-xs space-y-1 mb-3 mt-2" style="color: var(--text-secondary);">${o.items.map(i => `<li>${escHtml(t(i.name))} × ${escHtml(i.qty)}</li>`).join("")}</ul>
                     ${o.pay && o.pay.payNow ? `<div class="text-xs mb-2" style="color: var(--text-secondary);">${isEN() ? "Pay first" : "المطلوب دفعه أولاً"}: <b style="color: var(--accent-primary);">${money(o.pay.payNow)}</b> · ${isEN() ? "Remaining" : "المتبقي"}: ${money(Math.max(0, o.total - o.pay.payNow))}</div>` : ""}
                     <div class="flex items-center justify-between gap-2">
                         <strong style="color: var(--accent-primary);">${money(o.total)}</strong>
-                        <button type="button" class="btn-ghost" style="width:auto;padding:7px 14px;font-size:12px;" onclick="reorder('${o.id}')">${t("اطلب مرة أخرى")}</button>
+                        <button type="button" class="btn-ghost" style="width:auto;padding:7px 14px;font-size:12px;" onclick="reorder('${escJ(o.id)}')">${t("اطلب مرة أخرى")}</button>
                     </div>
                     ${copyMsgHTML(o)}
                     ${cancelHTML(o)}
@@ -4029,9 +4038,9 @@ const waResetLink = (ph, nm, g) => {
             if (!favs.length) return emptyHTML("i-heart", t("لا توجد منتجات مفضلة"), t("اضغط على القلب في أي منتج لحفظه هنا."));
             return `<div class="space-y-2">` + favs.map(p => `
                 <div class="sp-row" style="cursor:default;">
-                    <img class="sp-thumb" src="${p.image}" onerror="this.onerror=null;this.src='${p.fallback||''}';" alt="" loading="lazy" decoding="async">
+                    <img class="sp-thumb" src="${escHtml(p.image)}" onerror="this.onerror=null;this.src='${escJ(p.fallback)}';" alt="" loading="lazy" decoding="async">
                     <span class="sp-main"><span class="sp-name">${escHtml(t(p.name))}</span><span class="sp-meta">${priceLabel(p.price)}</span></span>
-                    <button type="button" class="dock-btn" style="color:var(--accent-primary);" aria-label="${t("أضف للسلة")}" onclick="addToCart(${p.id})"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-cart"/></svg></button>
+                    <button type="button" class="dock-btn" style="color:var(--accent-primary);" aria-label="${tH("أضف للسلة")}" onclick="addToCart(${p.id})"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-cart"/></svg></button>
                     <button type="button" class="dock-btn" style="color:#E5566D;" aria-label="${t("أُزيل من المفضلة")}" onclick="toggleFav(${p.id})"><svg viewBox="0 0 24 24" class="ic" style="fill:currentColor" aria-hidden="true"><use href="#i-heart"/></svg></button>
                 </div>`).join("") + `</div>`;
         }
@@ -4238,7 +4247,7 @@ const waResetLink = (ph, nm, g) => {
             let d = "";
             try {
                 d = localStorage.getItem("sm-device") || "";
-                if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)); localStorage.setItem("sm-device", d); }
+                if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join("")); localStorage.setItem("sm-device", d); }
             } catch (e) {}
             return d;
         }
@@ -4248,8 +4257,8 @@ const waResetLink = (ph, nm, g) => {
             try {
                 let tk = null; try { tk = window.smSessTok ? await window.smSessTok() : null; } catch (e) {}
                 const r = await fetch(U + "/rest/v1/rpc/register_customer", { method: "POST", headers: { apikey: K, Authorization: "Bearer " + (tk || K), "Content-Type": "application/json" },
-                    body: JSON.stringify({ p: { phone: p.phone, name: p.name, whatsapp: p.whatsapp, city: p.city, address: p.address, device: deviceId() } }) });
-                if (r.ok) { try { localStorage.removeItem("sm-deleted-backup"); } catch (e) {} try { pushGender(p.phone, p.gender); } catch (e) {} try { fetch(U + "/rest/v1/rpc/clear_deleted_flag", { method: "POST", headers: { apikey: K, Authorization: "Bearer " + K, "Content-Type": "application/json" }, body: JSON.stringify({ p_phone: p.phone }) }); } catch (e) {} return { ok: true }; }
+                    body: JSON.stringify({ p: { phone: p.phone, name: p.name, whatsapp: p.whatsapp, city: p.city, address: p.address, device: deviceId(), gender: p.gender || "" } }) });
+                if (r.ok) { try { localStorage.removeItem("sm-deleted-backup"); } catch (e) {} try { pushGender(p.phone, p.gender); } catch (e) {} return { ok: true }; }
                 let j = {}; try { j = await r.json(); } catch (e) {}
                 if (r.status === 404 || j.code === "PGRST202") return { ok: true };   /* ملف skinmash-setup.sql لم يُشغَّل بعد */
                 const m = j.message || "";
@@ -4337,8 +4346,8 @@ const waResetLink = (ph, nm, g) => {
                             c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
                             const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height);
                             const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.8));
-                            const nm = Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
-                            const up = await fetch(U + "/storage/v1/object/request-images/" + nm, { method: "POST", headers: { apikey: K, Authorization: "Bearer " + K, "Content-Type": "image/jpeg" }, body: blob, signal: ctrl.signal });
+                            const nm = Date.now() + "-" + smRnd() + ".jpg";
+                            const up = await smUp(nm, "image/jpeg", blob, ctrl.signal);
                             if (up.ok) image = U + "/storage/v1/object/public/request-images/" + nm;
                         } catch (e) {}
                     }
@@ -4726,6 +4735,7 @@ const waResetLink = (ph, nm, g) => {
         }
         /* SECURITY: JS-string-safe + HTML-safe value for use inside onclick="fn('...')" (escHtml alone is NOT enough: the browser decodes &#39; before running the JS) */
         function escJ(x) { return escHtml(String(x == null ? "" : x).replace(/[\\'"<>&\n\r\u2028\u2029`$]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"))); }
+        function tH(x) { return escHtml(t(x == null ? "" : x)); }
         function escHtml(x) {
             return String(x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
         }
@@ -4758,7 +4768,7 @@ const waResetLink = (ph, nm, g) => {
                         return `
                         <button type="button" class="sp-row" role="option" onclick="pickSearchCategory('${escJ(cat)}')">
                             <span class="sp-ico"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#${CAT_ICON[cat]}"/></svg></span>
-                            <span class="sp-main"><span class="sp-name">${catLabel(cat)}</span><span class="sp-meta">${count} ${t("منتج")}</span></span>
+                            <span class="sp-main"><span class="sp-name">${escHtml(catLabel(cat))}</span><span class="sp-meta">${count} ${t("منتج")}</span></span>
                             ${chev}
                         </button>`;
                     }).join("");
@@ -4781,10 +4791,10 @@ const waResetLink = (ph, nm, g) => {
             panel.innerHTML = `<div class="sp-label">${sr.fuzzy ? t("نتائج مقاربة لبحثك") : t("المنتجات")} (${res.length})</div>` +
                 res.slice(0, 5).map(p => `
                     <button type="button" class="sp-row" role="option" onclick="pickSearchProduct(${p.id})">
-                        <img class="sp-thumb" src="${p.image}" onerror="this.onerror=null;this.src='${p.fallback||''}';" alt="" loading="lazy" decoding="async">
+                        <img class="sp-thumb" src="${escHtml(p.image)}" onerror="this.onerror=null;this.src='${escJ(p.fallback)}';" alt="" loading="lazy" decoding="async">
                         <span class="sp-main">
                             <span class="sp-name">${sr.fuzzy ? escHtml(t(p.name)) : hl(t(p.name), searchQuery)}</span>
-                            <span class="sp-meta">${catLabel(p.category)} · ${t(p.subCategory)}</span>
+                            <span class="sp-meta">${escHtml(catLabel(p.category))} · ${tH(p.subCategory)}</span>
                         </span>
                         <span class="sp-price">${priceLabel(p.price)}</span>
                     </button>`).join("") +
@@ -4819,9 +4829,9 @@ const waResetLink = (ph, nm, g) => {
                     <span class="cat-cell">
                     <button type="button" onclick="selectMainTab('${escJ(cat)}')"
                             class="cat-tile ${isActive ? 'is-active' : ''}" ${isActive ? 'aria-current="true"' : ''}>
-                        <span class="thumb-wrap"><img class="thumb" src="${catThumb(cat)}" alt="" loading="lazy" decoding="async"><span class="t-chip"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#${CAT_ICON[cat]}"/></svg></span></span>
+                        <span class="thumb-wrap"><img class="thumb" src="${escHtml(catThumb(cat))}" alt="" loading="lazy" decoding="async"><span class="t-chip"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#${CAT_ICON[cat]}"/></svg></span></span>
                         <span class="t-text">
-                            <span class="t-name">${catLabel(cat)}</span>
+                            <span class="t-name">${escHtml(catLabel(cat))}</span>
                             <span class="t-count">${count} ${t("منتج")}</span>
                         </span>
                     </button>
@@ -4841,7 +4851,7 @@ const waResetLink = (ph, nm, g) => {
                     <button type="button" onclick="toggleSubCategory('${escJ(sub)}')"
                             class="sub-tab ${isActive ? 'is-active' : ''} ${isMen ? 'is-men' : ''}">
                         ${isMen ? '<svg viewBox="0 0 24 24" class="ic text-[13px]" aria-hidden="true"><use href="#i-mars"/></svg>' : ''}
-                        <span>${t(sub)}</span>
+                        <span>${tH(sub)}</span>
                         <span class="c">${count}</span>
                         ${isActive ? '<svg viewBox="0 0 24 24" class="ic x" aria-hidden="true"><use href="#i-x"/></svg>' : ''}
                     </button>
@@ -4943,8 +4953,8 @@ const waResetLink = (ph, nm, g) => {
             grid.innerHTML = filtered.map(p => `
                 <article class="surface-card rounded-2xl overflow-hidden flex flex-col pcard">
                     <div class="aspect-square overflow-hidden relative" style="background-color: var(--surface-elevated);">
-                        <img src="${p.image}" onerror="this.onerror=null;this.src='${p.fallback||''}';"
-                             alt="${t(p.name)}" loading="lazy" decoding="async"
+                        <img src="${escHtml(p.image)}" onerror="this.onerror=null;this.src='${escJ(p.fallback)}';"
+                             alt="${tH(p.name)}" loading="lazy" decoding="async"
                              class="w-full h-full object-cover transition-transform duration-500 hover:scale-105">
                     </div>
                     <div class="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2 text-right relative">
@@ -4953,8 +4963,8 @@ const waResetLink = (ph, nm, g) => {
                             <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-info"/></svg>
                         </button>
                         <div class="space-y-1">
-                            <h3 class="font-bold text-[12.5px] sm:text-sm leading-snug line-clamp-2" style="color: var(--text-primary);">${t(p.name)}</h3>
-                            <p class="hidden sm:block text-[11px] leading-relaxed line-clamp-2" style="color: var(--text-secondary);">${t(p.description)}</p>
+                            <h3 class="font-bold text-[12.5px] sm:text-sm leading-snug line-clamp-2" style="color: var(--text-primary);">${tH(p.name)}</h3>
+                            <p class="hidden sm:block text-[11px] leading-relaxed line-clamp-2" style="color: var(--text-secondary);">${tH(p.description)}</p>
                         </div>
                         <div class="space-y-2 pt-2 border-t" style="border-color: var(--border-subtle);">
                             <div class="pc-price-row">
@@ -4970,17 +4980,17 @@ const waResetLink = (ph, nm, g) => {
                                 <button type="button" onclick="cardQty(${p.id}, 1)" aria-label="+"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
                             </div>
                             <div class="pc-acts flex flex-row gap-1.5">
-                                <button onclick="addToCart(${p.id}, cardQtyGet(${p.id}))" title="${t("أضف للسلة")}"
+                                <button onclick="addToCart(${p.id}, cardQtyGet(${p.id}))" title="${tH("أضف للسلة")}"
                                         class="icon-zoom pc-cart rounded-full font-bold flex items-center justify-center cursor-pointer"
                                         style="background-color: var(--accent-primary); color: var(--btn-primary-text);">
                                     <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-cart"/></svg>
-                                    <span class="pc-lbl">${t("أضف للسلة")}</span>
+                                    <span class="pc-lbl">${tH("أضف للسلة")}</span>
                                 </button>
-                                <button onclick="quickOrderNow(${p.id}, cardQtyGet(${p.id}))" title="${t("اطلب الآن")}"
+                                <button onclick="quickOrderNow(${p.id}, cardQtyGet(${p.id}))" title="${tH("اطلب الآن")}"
                                         class="icon-zoom pc-now rounded-full font-bold flex items-center justify-center cursor-pointer"
                                         style="background-color: transparent; color: var(--text-primary); border: 1px solid var(--border-subtle);">
                                     <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-bag"/></svg>
-                                    <span class="pc-lbl">${t("اطلب الآن")}</span>
+                                    <span class="pc-lbl">${tH("اطلب الآن")}</span>
                                 </button>
                             </div>
                         </div>
@@ -5002,10 +5012,10 @@ const waResetLink = (ph, nm, g) => {
             }
             ov.innerHTML = `<div class="pinfo-box" role="dialog" aria-modal="true" aria-label="${t("تفاصيل المنتج")}">
                 <button type="button" class="pinfo-x" onclick="closeProductInfo()" aria-label="${t("إغلاق")}"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
-                <div class="pinfo-imgw"><img src="${p.image}" onerror="this.onerror=null;this.src='${p.fallback || ""}';" alt="${t(p.name)}" loading="lazy" decoding="async"></div>
-                <h4>${t(p.name)}</h4>
-                <div class="pinfo-cat">${catLabel(p.category)}${p.subCategory ? " · " + t(p.subCategory) : ""}</div>
-                ${p.description ? `<p class="pinfo-d">${t(p.description)}</p>` : ""}
+                <div class="pinfo-imgw"><img src="${escHtml(p.image)}" onerror="this.onerror=null;this.src='${escJ(p.fallback)}';" alt="${tH(p.name)}" loading="lazy" decoding="async"></div>
+                <h4>${tH(p.name)}</h4>
+                <div class="pinfo-cat">${escHtml(catLabel(p.category))}${p.subCategory ? " · " + tH(p.subCategory) : ""}</div>
+                ${p.description ? `<p class="pinfo-d">${tH(p.description)}</p>` : ""}
                 <div class="pinfo-p">${priceLabel(p.price)}</div>
             </div>`;
             ov.classList.remove("hidden");
@@ -5221,12 +5231,12 @@ const waResetLink = (ph, nm, g) => {
 
             listEl.innerHTML = cart.map(item => `
                 <div id="cart-row-${item.id}" class="cart-item-enter ci-card">
-                    <img src="${item.image}"
-                         onerror="this.onerror=null;this.src='${item.fallback||''}';"
-                         alt="${t(item.name)}"
+                    <img src="${escHtml(item.image)}"
+                         onerror="this.onerror=null;this.src='${escJ(item.fallback)}';"
+                         alt="${tH(item.name)}"
                          class="ci-img">
                     <div class="flex-1 min-w-0">
-                        <h4 class="text-xs sm:text-sm font-bold truncate">${t(item.name)}</h4>
+                        <h4 class="text-xs sm:text-sm font-bold truncate">${tH(item.name)}</h4>
                         <p class="text-xs font-bold mt-0.5" data-cprice style="color: var(--accent-primary);">${priceLabel(item.price * item.qty)}</p>
                         <div class="qty-pill mt-2">
                             <button type="button" onclick="changeCartQty(${item.id}, -1)" aria-label="-"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
@@ -5849,8 +5859,8 @@ try { const gi = document.getElementById("global-search-input"); if (gi) gi.valu
       const tr = document.createElement("tr");
       tr.style.borderTop = "1px solid var(--border-subtle)";
       tr.innerHTML = `
-        <td class="px-3 py-2"><input class="fld w-full" value="${(p.name||'').replace(/"/g,'&quot;')}" onchange="adminEdit(${i},'name',this.value)"></td>
-        <td class="px-3 py-2"><input class="fld w-full" value="${(p.category||'').replace(/"/g,'&quot;')}" onchange="adminEdit(${i},'category',this.value)"></td>
+        <td class="px-3 py-2"><input class="fld w-full" value="${escHtml(p.name||'')}" onchange="adminEdit(${i},'name',this.value)"></td>
+        <td class="px-3 py-2"><input class="fld w-full" value="${escHtml(p.category||'')}" onchange="adminEdit(${i},'category',this.value)"></td>
         <td class="px-3 py-2"><input class="fld w-24" type="number" value="${p.price||0}" onchange="adminEdit(${i},'price',this.value)"></td>
         <td class="px-3 py-2"><button onclick="adminDelete(${i})" class="icon-zoom px-3 py-1.5 rounded-lg text-xs font-bold" style="background-color: var(--surface-elevated); color:#EF4444; border:1px solid var(--border-subtle);">حذف</button></td>`;
       tb.appendChild(tr);
@@ -6189,7 +6199,7 @@ try { const gi = document.getElementById("global-search-input"); if (gi) gi.valu
     Object.keys(CATEGORY_STRUCTURE).forEach(function (k) { if (window.__catSeeded || BASE.indexOf(k) === -1) delete CATEGORY_STRUCTURE[k]; });
     if (!window.__catSeeded) BASE.forEach(function (k) { CATEGORY_STRUCTURE[k] = BASE_STRUCT[k].slice(); });
     window.__catImg = {}; window.__catKey = {};
-    rows.forEach(function (x) { if (x.kind === "main" && x.name) { if (!CATEGORY_STRUCTURE[x.name]) CATEGORY_STRUCTURE[x.name] = []; CAT_ICON[x.name] = x.icon || CAT_ICON[x.name] || "i-gem"; if (x.image_url) window.__catImg[x.name] = x.image_url; if (x.builtin_key) window.__catKey[x.name] = x.builtin_key; } });
+    rows.forEach(function (x) { if (x.kind === "main" && x.name) { if (!CATEGORY_STRUCTURE[x.name]) CATEGORY_STRUCTURE[x.name] = []; CAT_ICON[x.name] = String(x.icon || "").replace(/[^a-z0-9_-]/gi, "") || CAT_ICON[x.name] || "i-gem"; if (x.image_url) window.__catImg[x.name] = x.image_url; if (x.builtin_key) window.__catKey[x.name] = x.builtin_key; } });
     rows.forEach(function (x) { if (x.kind === "sub" && x.name && CATEGORY_STRUCTURE[x.parent] && CATEGORY_STRUCTURE[x.parent].indexOf(x.name) === -1) CATEGORY_STRUCTURE[x.parent].push(x.name); });
     return before !== JSON.stringify(CATEGORY_STRUCTURE) + JSON.stringify(window.__catImg) + JSON.stringify(window.__catKey || {});
   }
@@ -7082,6 +7092,8 @@ window.SMSND_FILE=function(){return((window.SM_SET||{}).ringtones||{}).customer|
   /* ===== وسائط: صوت / ملف / صورة ===== */
   var AUD = /\.(webm|m4a|mp4|ogg|oga|mp3|aac)(\?|$)/i, FIL = /\.(pdf|docx?|xlsx?|txt|zip|rar|pptx?)(\?|$)/i;
   function mediaHTML(u) {
+    var sc = /^([a-z][a-z0-9+.\-]*):/i.exec(String(u == null ? "" : u).replace(/[\u0000-\u0020\u007f]/g, ""));
+    if (sc && !/^(https?|blob)$/i.test(sc[1]) && !/^data:(image|audio|video)\//i.test(String(u))) u = "about:blank";   /* يمنع روابط javascript: */
     var e = escHtml(u);
     if (AUD.test(u)) return voiceHTML(u);
     if (FIL.test(u)) return '<a class="cc-file" href="' + e + '" target="_blank" rel="noopener noreferrer">📎 ' + (en() ? "File" : "ملف") + "</a>";
@@ -7301,7 +7313,7 @@ window.SMSND_FILE=function(){return((window.SM_SET||{}).ringtones||{}).customer|
     var box = document.getElementById("cc-gl"); box.dataset.k = "";
     box.innerHTML = CC.G.list.length ? CC.G.list.map(function (g) {
       var l = g.last, txt = l ? ((l.sender ? l.sender + ": " : "") + (l.deleted ? "🚫" : (l.body || (l.img ? (/^data:audio|\.(webm|m4a|mp4|ogg|oga|mp3|aac)(\?|#|$)/i.test(String(l.img||""))?"🎤":"📷") : "")))) : (en() ? "No messages yet" : "لسه مفيش رسايل");
-      return '<button type="button" class="cc-gi" onclick="ccGOpen(\'' + g.id + '\')"><span class="cc-hav">' + USERSVG + '</span><span class="cc-hn"><b>' + escHtml(g.name || (en() ? "Group" : "مجموعة")) + '</b><small>' + escHtml(txt).slice(0, 80) + '</small></span>' + (+g.unread ? '<span class="cc-gu">' + (g.unread > 9 ? "9+" : g.unread) + "</span>" : "") + "</button>";
+      return '<button type="button" class="cc-gi" onclick="ccGOpen(\'' + escHtml(String(g.id).replace(/[^\w-]/g, "")) + '\')"><span class="cc-hav">' + USERSVG + '</span><span class="cc-hn"><b>' + escHtml(g.name || (en() ? "Group" : "مجموعة")) + '</b><small>' + escHtml(txt).slice(0, 80) + '</small></span>' + (+g.unread ? '<span class="cc-gu">' + (g.unread > 9 ? "9+" : g.unread) + "</span>" : "") + "</button>";
     }).join("") : '<div class="cc-empty">' + (en() ? "You are not in any group yet." : "مفيش مجموعات لسه.") + "</div>";
   }
   function gBubble(m) {
@@ -7437,8 +7449,8 @@ window.SMSND_FILE=function(){return((window.SM_SET||{}).ringtones||{}).customer|
   window.ccAttach = function (on) { var p = document.getElementById("cc-attach"); if (!p) return; var show = on === undefined ? p.classList.contains("hidden") : !!on; if (show) { var em = document.getElementById("cc-emo"); if (em) em.classList.add("hidden"); } p.classList.toggle("hidden", !show); };
   window.ccMorph = function () { var ta = document.getElementById("cc-in"), b = document.getElementById("cc-act"); if (!b) return; var has = !!(ta && ta.value.trim()); b.classList.toggle("has-text", has); b.classList.toggle("cc-mic", !has); };
   function upBlob(blob, ext, type) {
-    var nm = Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
-    return fetch(SM_SB + "/storage/v1/object/request-images/" + nm, { method: "POST", headers: { apikey: SM_KEY, Authorization: "Bearer " + SM_KEY, "Content-Type": type }, body: blob })
+    var nm = Date.now() + "-" + smRnd() + "." + ext;
+    return smUp(nm, type, blob)
       .then(function (r) { if (!r.ok) { var er = new Error("up" + r.status); er.status = r.status; throw er; } return SM_SB + "/storage/v1/object/public/request-images/" + nm; });
   }
   function upBlobRetry(blob, ext, type) { return upBlob(blob, ext, type).catch(function (e) { if (e && e.status && e.status >= 400 && e.status < 500) throw e; return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return upBlob(blob, ext, type); }); }); }
@@ -7647,8 +7659,8 @@ window.SMSND_FILE=function(){return((window.SM_SET||{}).ringtones||{}).customer|
       var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height);
       return new Promise(function (res) { c.toBlob(res, "image/jpeg", 0.8); });
     }).then(function (blob) {
-      var nm = Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
-      return fetch(SM_SB + "/storage/v1/object/request-images/" + nm, { method: "POST", headers: { apikey: SM_KEY, Authorization: "Bearer " + SM_KEY, "Content-Type": "image/jpeg" }, body: blob })
+      var nm = Date.now() + "-" + smRnd() + ".jpg";
+      return smUp(nm, "image/jpeg", blob)
         .then(function (r) { if (!r.ok) throw 0; return SM_SB + "/storage/v1/object/public/request-images/" + nm; });
     }).then(function (url) { chatSend(url); }).catch(function () { showToast(en() ? "Couldn't upload the photo" : "تعذّر رفع الصورة"); });
   };

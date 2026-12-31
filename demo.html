@@ -27,7 +27,7 @@ var f=document.getElementById("f"),tries=0,done=false;
 function go(){
   if(done)return;tries++;
   try{var w=f.contentWindow;
-    if(w&&typeof w.start==="function"&&w.document&&w.document.getElementById("mb")&&w.eval("typeof SEED")!=="undefined"){done=true;SMDemoMock.install(w);w.start();return}}catch(e){console.log(e)}
+    if(w&&typeof w.start==="function"&&w.document&&w.document.getElementById("mb")&&smDemoEv(w,"typeof SEED")!=="undefined"){done=true;SMDemoMock.install(w);w.start();return}}catch(e){console.log(e)}
   if(tries<200)setTimeout(go,300);
 }
 f.addEventListener("load",go);setTimeout(go,500);
