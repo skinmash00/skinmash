@@ -6375,7 +6375,7 @@ fillGov();
   };
 
   /* ---- إشعارات الخلفية (Web Push) ---- */
-  var VAPID = "BCJ-UXnsBpgVRGv7ZARZ_6CgmjQ5gV-q2ZrOPqKZ2XAzOw_6eaYVO86LYNr9LPJa8AyhQIYwV29WESUski6x1JE";
+  var VAPID = "BDVrlNDiDrIvoIXPgJ_we_f9LNAnHzerhSKVLXWxRA7NtOed1j3dyl8vdBoq8_IzLZCOUg6hs4Ys01OWnH1eRUc";
   function u8(b) { var p = "=".repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, "+").replace(/_/g, "/")), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
   function pushOK() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
   function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
@@ -6396,9 +6396,11 @@ fillGov();
     var req = window.smRpcS ? window.smRpcS("save_push_sub", body).then(function (r) { return r.status === 401 ? anon() : r; }).catch(anon) : anon();
     return req.then(function (r) { if (r.ok) LS.setItem("sm-push-sig", sig); return r.ok; });
   }
+  /* اشتراك متعمل بمفتاح إشعارات قديم: لازم يتلغي ويتعمل من جديد */
+  function oldKey(s) { var k = s.options && s.options.applicationServerKey; if (!k) return false; var a = new Uint8Array(k), b = u8(VAPID); return a.length !== b.length || a.some(function (x, n) { return x !== b[n]; }); }
   function subscribe() {
     var work = navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
-      return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID) }); });
+      return reg.pushManager.getSubscription().then(function (s) { return s && oldKey(s) ? s.unsubscribe().then(function () { return null; }) : s; }).then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID) }); });
     });
     return Promise.race([work, new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, 15000); })]);
   }
