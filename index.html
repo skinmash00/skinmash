@@ -31,12 +31,12 @@ window.cairoNow=function(o){return new Date().toLocaleString("ar-EG",Object.assi
 <meta property="og:locale" content="ar_AR">
 <meta property="og:title" content="SKIN MASH | الجمال الطبيعي والعناية الفاخرة">
 <meta property="og:description" content="متجر SKIN MASH لمنتجات العناية بالجسم والشعر والبشرة والعطور والإكسسوارات.">
-<meta property="og:url" content="https://skinmash00-design.github.io/skinmash/">
-<meta property="og:image" content="https://skinmash00-design.github.io/skinmash/og.jpg">
+<meta property="og:url" content="https://skinmash00.github.io/skinmash/">
+<meta property="og:image" content="https://skinmash00.github.io/skinmash/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://skinmash00-design.github.io/skinmash/og.jpg">
+<meta name="twitter:image" content="https://skinmash00.github.io/skinmash/og.jpg">
 
 
     <!-- Google Fonts: Cairo, Tajawal, Aref Ruqaa, Cormorant Garamond & Playfair Display -->
@@ -4352,7 +4352,7 @@ const waResetLink = (ph, nm, g) => {
                         } catch (e) {}
                     }
                     r = await fetch(U + "/rest/v1/product_requests", { method: "POST", headers: H, signal: ctrl.signal,
-                        body: JSON.stringify({ name: payload.name, description: payload.description, phone: payload.contact, image_url: image }) });
+                        body: JSON.stringify({ name: payload.name, description: payload.description, phone: payload.contact, image_url: image, device_id: deviceId() }) });
                 }
                 clearTimeout(to);
                 if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch (e) {} if (/[\u0600-\u06FF]/.test(m)) showToast(m); return { ok: false, err: m }; }
@@ -6157,7 +6157,8 @@ try { const gi = document.getElementById("global-search-input"); if (gi) gi.valu
     var p = getProfile();
     if (!p || !p.phone) return Promise.resolve(false);
     var ph = [p.phone, p.whatsapp].filter(function (v, i, a) { return v && a.indexOf(v) === i; });
-    return smRpc("my_product_requests", { p_phones: ph })
+    var dv = ""; try { dv = localStorage.getItem("sm-device") || ""; } catch (e) {}
+    return (window.smRpcS || smRpc)("my_product_requests", { p_phones: ph, p_device: dv })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (rows) {
         if (!Array.isArray(rows)) return false;
@@ -6338,7 +6339,7 @@ fillGov();
   window.__smBadge = badge;
   window.syncDiscounts = function () {
     var p = phones();
-    return smRpc("my_discounts", { p_phone: p[0] || "" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
+    return (window.smRpcS || smRpc)("my_discounts", { p_phone: p[0] || "" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
       if (!Array.isArray(rows)) return;
       var changed = JSON.stringify(window.SM_DISC || []) !== JSON.stringify(rows);
       window.SM_DISC = rows;
