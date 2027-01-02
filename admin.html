@@ -4400,7 +4400,7 @@ window.addEventListener("popstate",function(){if(n>0)n--},true);
     }
     var TXT = {
       ask: ["الإشعارات مقفولة", "فعّلها عشان يوصلك تنبيه بالطلبات والرسايل حتى والموقع مقفول.", "فعّل"],
-      blocked: ["الإشعارات محظورة", "متقفلة من إعدادات المتصفح. دوس وهنقولك تفتحها إزاي.", "إزاي؟"],
+      blocked: ["الإشعارات محظورة", "متقفلة من الإعدادات. دوس وهنقولك تفتحها إزاي.", "إزاي؟"],
       ios: ["الإشعارات على الآيفون", "محتاجة خطوة صغيرة الأول. دوس وهنشرحلك.", "إزاي؟"],
       inapp: ["الإشعارات مش هتشتغل من هنا", "افتح الصفحة في المتصفح نفسه.", "إزاي؟"],
       unsupported: ["المتصفح ده مش بيدعم الإشعارات", "دوس وهنقولك تعمل إيه.", "إزاي؟"],
@@ -4429,6 +4429,7 @@ window.addEventListener("popstate",function(){if(n>0)n--},true);
     function guide(st) {
       var site = location.host;
       if (st === "blocked") {
+        if (isAndroid() && standalone()) return { t: "افتح الإشعارات", n: "الإشعارات مقفولة من إعدادات الموبايل:", s: ["اضغط مطوّل على أيقونة <b>التطبيق</b> في شاشة الموبايل.", "دوس <b>معلومات التطبيق (ⓘ)</b> ← <b>الإشعارات</b> ← تشغيل.", "مش لاقيها؟ افتح <b>Chrome</b> ← <b>⋮</b> ← الإعدادات ← إعدادات المواقع ← الإشعارات ← <b>" + site + "</b> ← سماح."], go: "عملتها، اتأكد", act: "check", reload: true };
         var s = isIOS() ? ["افتح <b>إعدادات</b> الآيفون ← <b>الإشعارات</b>.", "اختار تطبيق الأدمن.", "شغّل <b>السماح بالإشعارات</b> وارجع هنا."]
           : /SamsungBrowser/.test(ua) ? ["دوس <b>☰</b> ← <b>الإعدادات</b>.", "ادخل <b>الإشعارات</b> أو أذونات المواقع.", "اسمح لموقع <b>" + site + "</b> وارجع هنا."]
           : isAndroid() ? ["دوس على العلامة اللي <b>جنب عنوان الموقع</b> فوق (🔒 أو ⚙).", "دوس <b>الأذونات</b> ← <b>الإشعارات</b> ← <b>سماح</b>.", "مش لاقيها؟ <b>⋮</b> ← الإعدادات ← إعدادات المواقع ← الإشعارات ← <b>" + site + "</b> ← سماح."]
@@ -4446,7 +4447,7 @@ window.addEventListener("popstate",function(){if(n>0)n--},true);
         if (btn) btn.disabled = false;
         if (perm === "granted") { close(); failed = false; connect(true); return; }
         refresh();
-        if (perm === "denied") open(); else toast("لما المتصفح يسألك دوس «سماح»", 1);
+        if (perm === "denied") open(); else toast(standalone() ? "دوس «فعّل» تاني واختار «سماح»" : "لما المتصفح يسألك دوس «سماح»", 1);
       };
       var pr = Notification.permission === "default" ? new Promise(function (ok) { var r = Notification.requestPermission(ok); if (r && r.then) r.then(ok); }) : Promise.resolve(Notification.permission);
       pr.then(after).catch(function () { if (btn) btn.disabled = false; });
@@ -4487,7 +4488,7 @@ window.addEventListener("popstate",function(){if(n>0)n--},true);
       el.querySelector(".xx").onclick = function () { try { sessionStorage.setItem("sm-adm-nn-x", "1"); } catch (e) {} el.remove(); };
       main.insertBefore(el, main.firstChild);
     }
-    function tap() { var st = state(); if (st === "retry") { ask(); return; } if (st === "on") { connect(true); return; } open(); }
+    function tap() { var st = state(); if (st === "retry" || (st === "ask" && standalone())) { ask(); return; } if (st === "on") { connect(true); return; } open(); }
     function tick() {
       var m = me();
       if (m && pushOK() && Notification.permission === "granted" && (savedFor !== m.user_id || Date.now() - savedAt > 216e5) && Date.now() - lastTry > 60000) connect(false);

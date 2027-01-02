@@ -3662,7 +3662,7 @@ const waResetLink = (ph, nm, g) => {
             try {
                 /* جلسة إدارة موجودة على الجهاز (دخل من لوحة الإدارة): نظهر الأيقونة فوراً من غير الاعتماد على الـ SQL */
                 const as = JSON.parse(localStorage.getItem("sm-sb-session") || "null");
-                if (as && (as.a || as.access_token) && (+as.e || 0) > Date.now() / 1000) { show(true); return; }
+                if (as && (as.a || as.access_token) && ((+as.e || 0) > Date.now() / 1000 || as.r)) { show(true); return; }   // وقتها خلص؟ اللوحة بتجددها لوحدها
             } catch (e) {}
             try {
                 const s = JSON.parse(localStorage.getItem("sm-sess") || "null");
@@ -6430,7 +6430,7 @@ fillGov();
   }
   var TXT = {
     ask: [["الإشعارات مقفولة", "فعّلها عشان يوصلك حالة طلبك وردودنا حتى والموقع مقفول.", "فعّل"], ["Notifications are off", "Turn them on to get order updates and our replies even when the site is closed.", "Turn on"]],
-    blocked: [["الإشعارات محظورة", "متقفلة من إعدادات المتصفح. دوس وهنقولك تفتحها إزاي.", "إزاي؟"], ["Notifications are blocked", "They are blocked in your browser settings. Tap to see how to allow them.", "How?"]],
+    blocked: [["الإشعارات محظورة", "متقفلة من الإعدادات. دوس وهنقولك تفتحها إزاي.", "إزاي؟"], ["Notifications are blocked", "They are blocked in your browser settings. Tap to see how to allow them.", "How?"]],
     ios: [["الإشعارات على الآيفون", "محتاجة خطوة صغيرة الأول. دوس وهنشرحلك.", "إزاي؟"], ["Notifications on iPhone", "One small step is needed first. Tap to see how.", "How?"]],
     inapp: [["الإشعارات مش هتشتغل من هنا", "افتح الموقع في المتصفح نفسه. دوس وهنقولك إزاي.", "إزاي؟"], ["Notifications won't work here", "Open the site in your real browser. Tap to see how.", "How?"]],
     unsupported: [["المتصفح ده مش بيدعم الإشعارات", "دوس وهنقولك تعمل إيه.", "إزاي؟"], ["This browser has no notifications", "Tap to see what to do.", "How?"]],
@@ -6458,9 +6458,11 @@ fillGov();
   /* ---- شباك الشرح (بيظهر قبل أي خطوة) ---- */
   function guide(st) {
     var e = en(), u = navigator.userAgent, site = location.host;
-    if (st === "ask") return { t: e ? "Turn on notifications" : "تفعيل الإشعارات", s: e ? ["Tap <b>Turn on now</b> below.", "Your browser will ask you. Tap <b>Allow</b>."] : ["دوس على <b>فعّل دلوقتي</b> تحت.", "المتصفح هيسألك، دوس <b>سماح (Allow)</b>."], go: e ? "Turn on now" : "فعّل دلوقتي", act: "ask", mock: true };
+    if (st === "ask") return { t: e ? "Turn on notifications" : "تفعيل الإشعارات", s: e ? ["Tap <b>Turn on now</b> below.", "Your browser will ask you. Tap <b>Allow</b>."] : ["دوس على <b>فعّل دلوقتي</b> تحت.", (standalone() ? "التطبيق" : "المتصفح") + " هيسألك، دوس <b>سماح (Allow)</b>."], go: e ? "Turn on now" : "فعّل دلوقتي", act: "ask", mock: true };
     if (st === "blocked") {
       var s;
+      if (isAndroid() && standalone()) { s = e ? ["Press and hold the <b>SKIN MASH</b> icon on your home screen.", "Tap <b>App info (ⓘ)</b> → <b>Notifications</b> → turn on.", "Not there? Open <b>Chrome</b> → <b>⋮</b> → Settings → Site settings → Notifications → <b>" + site + "</b> → Allow."] : ["اضغط مطوّل على أيقونة <b>SKIN MASH</b> في شاشة الموبايل.", "دوس <b>معلومات التطبيق (ⓘ)</b> ← <b>الإشعارات</b> ← تشغيل.", "مش لاقيها؟ افتح <b>Chrome</b> ← <b>⋮</b> ← الإعدادات ← إعدادات المواقع ← الإشعارات ← <b>" + site + "</b> ← سماح."];
+        return { t: e ? "Allow notifications" : "افتح الإشعارات", n: e ? "Notifications are off in your phone settings:" : "الإشعارات مقفولة من إعدادات الموبايل:", s: s, go: e ? "Done, check now" : "عملتها، اتأكد", act: "check", reload: true }; }
       if (isIOS()) s = e ? ["Open iPhone <b>Settings</b> → <b>Notifications</b>.", "Choose <b>SKIN MASH</b>.", "Turn on <b>Allow Notifications</b>, then come back."] : ["افتح <b>إعدادات</b> الآيفون ← <b>الإشعارات</b>.", "اختار <b>SKIN MASH</b>.", "شغّل <b>السماح بالإشعارات</b> وارجع هنا."];
       else if (/SamsungBrowser/.test(u)) s = e ? ["Tap <b>☰</b> → <b>Settings</b>.", "Find <b>Notifications</b> / site permissions.", "Allow <b>" + site + "</b>, then come back."] : ["دوس <b>☰</b> ← <b>الإعدادات</b>.", "ادخل <b>الإشعارات</b> أو أذونات المواقع.", "اسمح لموقع <b>" + site + "</b> وارجع هنا."];
       else if (isAndroid()) s = e ? ["Tap the icon <b>next to the address</b> at the top (🔒 or ⚙).", "Tap <b>Permissions</b> → <b>Notifications</b> → <b>Allow</b>.", "Not there? <b>⋮</b> → Settings → Site settings → Notifications → <b>" + site + "</b> → Allow."] : ["دوس على العلامة اللي <b>جنب عنوان الموقع</b> فوق (🔒 أو ⚙).", "دوس <b>الأذونات</b> ← <b>الإشعارات</b> ← <b>سماح</b>.", "مش لاقيها؟ <b>⋮</b> ← الإعدادات ← إعدادات المواقع ← الإشعارات ← <b>" + site + "</b> ← سماح."];
@@ -6497,7 +6499,7 @@ fillGov();
       ask(go);
     };
   }
-  function site0() { return location.host; }
+  function site0() { return standalone() ? "SKIN MASH" : location.host; }
   /* لازم يتنادى من ضغطة المستخدم مباشرة */
   function ask(btn) {
     if (busy || !pushOK()) return; busy = true; if (btn) btn.disabled = true;
@@ -6508,7 +6510,7 @@ fillGov();
       }
       finish(); refresh();
       if (perm === "denied") { var d = dlgDone; dlgDone = null; openDlg({ done: d }); }
-      else say(en() ? "Tap Allow when the browser asks" : "لما المتصفح يسألك دوس «سماح»");
+      else say(en() ? "Tap Allow when asked" : standalone() ? "دوس «فعّل» تاني واختار «سماح»" : "لما المتصفح يسألك دوس «سماح»");
     };
     var pr;
     try { pr = Notification.permission === "default" ? new Promise(function (ok) { var r = Notification.requestPermission(ok); if (r && r.then) r.then(ok); }) : Promise.resolve(Notification.permission); }
@@ -6517,7 +6519,7 @@ fillGov();
   }
   window.smNotif = {
     state: state, slot: slot, refresh: refresh, open: openDlg,
-    tap: function () { var st = state(); if (st === "retry") { ask(); return; } openDlg(); },
+    tap: function () { var st = state(); if (st === "retry" || (st === "ask" && standalone())) { ask(); return; } openDlg(); },   // التطبيق المثبّت: طلب الإذن على طول
     hide: function (kind) { try { sessionStorage.setItem("sm-nn-x-" + kind, "1"); } catch (e) {} refresh(); }
   };
   /* أول طلب: نعرض خطوة الإشعارات قبل التأكيد. الرفض أو الإغلاق مايلغيش الطلب. */
